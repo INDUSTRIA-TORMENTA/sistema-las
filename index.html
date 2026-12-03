@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Teste conexão Supabase</title></head><body style="font:16px system-ui;padding:24px">
+<h2>Teste de conexão com o Supabase da empresa</h2><div id="r">Testando…</div>
+<script>
+fetch("https://jattnajkqsotgvewrvcb.supabase.co/rest/v1/las_docs?select=col&limit=1",{headers:{apikey:"sb_publishable_r9HG6uAJKP1VenqUVANkVg_mevyzb1y"}})
+.then(function(r){return r.text().then(function(t){document.getElementById("r").innerHTML="✅ Conectou (resposta "+r.status+"): "+t.slice(0,120).replace(/</g,"&lt;")})})
+.catch(function(e){document.getElementById("r").innerHTML="❌ Bloqueado: "+e})
+</script></body></html>
