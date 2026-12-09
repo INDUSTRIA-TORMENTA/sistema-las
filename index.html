@@ -74,11 +74,14 @@ function telaLogin(msg){var g=gate((msg?'<div class="ge">'+msg+'</div>':'')+'<fo
   g.querySelector("#lascad").onclick=function(){telaCadastro("")};
   g.querySelector("#lasesq").onclick=function(){telaEsqueci(g.querySelector("#lase").value.trim().toLowerCase())};
   var f=g.querySelector("#lasf");setTimeout(function(){var e=g.querySelector("#lase");if(e)e.focus()},50);
-  f.onsubmit=function(ev){ev.preventDefault();var b=f.querySelector("button");b.disabled=true;b.textContent="Entrando…";sb.auth.signInWithPassword({email:g.querySelector("#lase").value.trim().toLowerCase(),password:g.querySelector("#lasp").value}).then(function(r){if(r.error){telaLogin(/invalid/i.test(r.error.message)?"E-mail ou senha incorretos.":"Não foi possível entrar: "+r.error.message);return}depoisLogin(r.data.user)})}}
+  f.onsubmit=function(ev){ev.preventDefault();var b=f.querySelector("button");b.disabled=true;b.textContent="Entrando…";sb.auth.signInWithPassword({email:g.querySelector("#lase").value.trim().toLowerCase(),password:g.querySelector("#lasp").value}).then(function(r){if(r.error&&/not confirmed/i.test(r.error.message)){telaConfirmar(g.querySelector("#lase").value.trim().toLowerCase(),"");return}if(r.error){telaLogin(/invalid/i.test(r.error.message)?"E-mail ou senha incorretos.":"Não foi possível entrar: "+r.error.message);return}depoisLogin(r.data.user)})}}
 function telaEsqueci(em,msg){var g=gate((msg?'<div class="ge">'+msg+'</div>':'')+'<p class="gn">Informe o seu e-mail. Você vai receber um link para criar uma senha nova.<br><b>Atenção:</b> a senha nova vale também para os outros sistemas da empresa.</p><form id="lasfe" style="display:flex;flex-direction:column;gap:14px"><label>E-mail da empresa<input id="lase2" type="email" required value="'+(em||"").replace(/"/g,"")+'"></label><button type="submit">Enviar link</button></form><button class="gh" id="lasv" type="button">Voltar</button>');
   g.querySelector("#lasv").onclick=function(){telaLogin("")};
   g.querySelector("#lasfe").onsubmit=function(ev){ev.preventDefault();var b=this.querySelector("button");b.disabled=true;b.textContent="Enviando…";var e=g.querySelector("#lase2").value.trim().toLowerCase();
     sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname}).then(function(r){if(r.error){telaEsqueci(e,"Não foi possível enviar: "+r.error.message);return}gate('<p class="gn">Enviamos um link para <b>'+e+'</b>.<br>Abra o e-mail (veja também o spam), clique no link e crie a senha nova.</p><button class="gh" id="lasv2" type="button">Voltar</button>');document.getElementById("lasv2").onclick=function(){telaLogin("")}})}}
+function telaConfirmar(em,msg){gate((msg?'<div class="ge">'+msg+'</div>':'')+'<p class="gn"><b>Falta confirmar o e-mail.</b><br>Abra a caixa de entrada de <b>'+em+'</b> (veja também o spam), procure o e-mail “Confirm your signup” e clique no link. Depois volte aqui e entre.</p><button id="lasrs" type="button">Reenviar e-mail de confirmação</button><button class="gh" id="lasv5" type="button">Voltar para o login</button>');
+  document.getElementById("lasv5").onclick=function(){telaLogin("")};
+  document.getElementById("lasrs").onclick=function(){var b=this;b.disabled=true;b.textContent="Enviando…";sb.auth.resend({type:"signup",email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(function(r){if(r.error){telaConfirmar(em,"Não foi possível reenviar: "+r.error.message);return}b.textContent="Enviado! Confira o e-mail."})}}
 function telaCadastro(msg){var g=gate((msg?'<div class="ge">'+msg+'</div>':'')+'<p class="gn">Crie a sua conta. Depois a RT libera o seu acesso ao Sistema LAS.</p><form id="lasfc" style="display:flex;flex-direction:column;gap:14px"><label>Nome completo<input id="lasc0" required autocomplete="name"></label><label>E-mail<input id="lasc1" type="email" required autocomplete="email"></label><label>Senha (mínimo 6 caracteres)<input id="lasc2" type="password" minlength="6" required autocomplete="new-password"></label><label>Repita a senha<input id="lasc3" type="password" minlength="6" required autocomplete="new-password"></label><button type="submit">Criar conta</button></form><button class="gh" id="lasv3" type="button">Voltar</button>');
   g.querySelector("#lasv3").onclick=function(){telaLogin("")};
   g.querySelector("#lasfc").onsubmit=function(ev){ev.preventDefault();var nm=g.querySelector("#lasc0").value.trim(),em=g.querySelector("#lasc1").value.trim().toLowerCase(),p1=g.querySelector("#lasc2").value,p2=g.querySelector("#lasc3").value;if(p1!==p2){telaCadastro("As senhas não conferem.");return}var bt=this.querySelector("button");bt.disabled=true;bt.textContent="Criando…";
@@ -386,14 +389,16 @@ function linha(o){var l={id:uid(),cultivarId:"",lote:"",peneira:"ÚNICA",categor
 function draftVazio(){return{termo:"",requerente:REQ,especieId:"",safra:"",dataAmostragem:"",procedencia:"",amostrador:"",finalidade:"Prévia",analises:[],tratamento:"",obs:"",linhas:[linha({})]}}
 
 function emptyEnv(){return{especies:[],pesos:[],cultivares:[],categorias:[],peneiras:[],balancas:[],inertes:[],outrasSem:[],protocolos:[],recusas:[],log:[],draft:null,areceber:[],receb:{}}}
-var store={usuarios:[],cargas:[],coop:[],iso:[],rdesc:[],proc:[],isokv:[],envs:{cred:emptyEnv(),fora:emptyEnv(),carg:emptyEnv()}};
+var store={usuarios:[],cargas:[],cgtz:[],cgdosn:[],coop:[],iso:[],rdesc:[],proc:[],isokv:[],envs:{cred:emptyEnv(),fora:emptyEnv(),carg:emptyEnv()}};
 var CAD_KEYS=["basCfg","especies","pesos","cultivares","categorias","peneiras","balancas","inertes","outrasSem","pesquisas","substratos","temperaturas","tratamentos","equipamentos","tzatrib","log","draft"];
 var DB=null,USR=null,OWNER=false,READY=false,DBERR="",SYNC={},INFL={},PEND={},flushT=null,LOADED={};
-var COLS=["usuarios","cad","prot_cred","prot_fora","rec_cred","rec_fora","arec_cred","arec_fora","cargas","coop","iso","rdesc","proc","isokv"];
+var COLS=["usuarios","cad","prot_cred","prot_fora","rec_cred","rec_fora","arec_cred","arec_fora","cargas","cgtz","cgdosn","coop","iso","rdesc","proc","isokv"];
 function unitsOf(){var u={};
   store.usuarios.forEach(function(x){u["usuarios/"+x.id]=x});
   (store.cargas||[]).forEach(function(x){u["cargas/"+x.id]=x});
   (store.coop||[]).forEach(function(x){u["coop/"+x.id]=x});
+  (store.cgtz||[]).forEach(function(x){u["cgtz/"+x.id]=x});
+  (store.cgdosn||[]).forEach(function(x){u["cgdosn/"+x.id]=x});
   (store.iso||[]).forEach(function(x){u["iso/"+x.id]=x});
   (store.rdesc||[]).forEach(function(x){u["rdesc/"+x.id]=x});
   (store.proc||[]).forEach(function(x){u["proc/"+x.id]=x});
@@ -421,6 +426,7 @@ function applyRemote(col,doc,removed){
   var obj=data?JSON.parse(j):null;
   if(col==="usuarios"){store.usuarios=store.usuarios.filter(function(x){return x.id!==doc.id});if(obj)store.usuarios.push(obj);store.usuarios.sort(function(a,b){return(a.criadaEm||"")<(b.criadaEm||"")?-1:1});return true}
   if(col==="isokv"){store.isokv=(store.isokv||[]).filter(function(x){return x.id!==doc.id});if(obj)store.isokv.push(obj);isoKVRemote();return true}
+  if(col==="cgtz"||col==="cgdosn"){store[col]=(store[col]||[]).filter(function(x){return x.id!==doc.id});if(obj)store[col].push(obj);return true}
   if(col==="proc"){store.proc=(store.proc||[]).filter(function(x){return x.id!==doc.id});if(obj)store.proc.push(obj);return true}
   if(col==="rdesc"){store.rdesc=(store.rdesc||[]).filter(function(x){return x.id!==doc.id});if(obj)store.rdesc.push(obj);return true}
   if(col==="iso"){store.iso=(store.iso||[]).filter(function(x){return x.id!==doc.id});if(obj)store.iso.push(obj);return true}
@@ -537,8 +543,8 @@ function render(){isoRender0();
   if(window.__LAS_AUTH&&u&&u.status==="ativo"&&!lasEnvOk()){document.body.className="";root.innerHTML='<div class="login"><div class="lcard">'+logoBlock()+'<p class="note" style="text-align:center;margin:0">Olá, <b>'+esc(u.nome||"")+'</b>. Escolha o ambiente:</p><div class="envs" style="margin-top:6px">'+["cred","fora","carg"].map(function(k){return'<button type="button" class="envopt sel-'+k+'" data-envpick="'+k+'" style="text-align:left;cursor:pointer"><b>'+ENVS[k].nome+'</b><span>'+ENVS[k].desc+'</span></button>'}).join("")+'</div><div class="inline" style="justify-content:center"><button class="btn ghost small" data-act="sair">Sair</button></div></div></div>';return}
   if(!u||u.status!=="ativo"){sess=null;saveSess();document.body.className="";root.innerHTML=rLogin()}
   else{
-    db=store.envs[sess.env];var nm=false;try{var nmv=localStorage.getItem("las-navmin");nm=nmv==null?window.innerWidth<1000:nmv==="1"}catch(e){}if(!store.envs[sess.env])sess.env="cred";db=store.envs[sess.env];if(sess.env==="carg"){if(["cargas","cginv","cgcom","descritores","cooperados","procs","cgproc"].indexOf(ui.tab)<0)ui.tab="cargas"}else if(["cargas","cginv","cgcom","descritores","cooperados","procs","cgproc"].indexOf(ui.tab)>=0)ui.tab="areceber";document.body.className="app"+(sess.env==="fora"?" env-fora":sess.env==="carg"?" env-carg":"")+(nm?" navmin":"");
-    var f={areceber:rReceb,protocolos:rReceb,livro:rReceb,simular:rReceb,recusas:rRecusas,cadastros:rCadastros,analises:rAnalises,aprog:rAnalises,emissao:rEmissao,eprontos:rEmissao,eemitir:rEmissao,eemitidos:rEmissao,cargas:rCargas,cgproc:rProcPad,cginv:rCargas,cgcom:rCargas,descritores:rDescritores,cooperados:rCooperados,procs:rProcs,gplan:rPlan,ginv:rPainelInv,gsoja:rGestao,geq:rOcupacao,iso:rISO,iso_es:rISOGrp,iso_temp:rISOGrp,iso_bal:rISOv27,iso_dash:rISOv27,iso_hist:rISOv27,iso_cfg:rISOv27,iso_arq:rISOv27,iso_ph:rISOReg,iso_cnt:rISOGrp,cnt_map:rISOGrp,aprovacoes:rTarefasRT,critica:rTarefasRT}[ui.tab]||rAReceber;
+    db=store.envs[sess.env];var nm=false;try{var nmv=localStorage.getItem("las-navmin");nm=nmv==null?window.innerWidth<1000:nmv==="1"}catch(e){}if(!store.envs[sess.env])sess.env="cred";db=store.envs[sess.env];if(sess.env==="carg"){if(["cargas","cginv","cgcom","descritores","cooperados","procs","cgproc","cgtest"].indexOf(ui.tab)<0)ui.tab="cargas"}else if(["cargas","cginv","cgcom","descritores","cooperados","procs","cgproc","cgtest"].indexOf(ui.tab)>=0)ui.tab="areceber";document.body.className="app"+(sess.env==="fora"?" env-fora":sess.env==="carg"?" env-carg":"")+(nm?" navmin":"");
+    var f={areceber:rReceb,protocolos:rReceb,livro:rReceb,simular:rReceb,recusas:rRecusas,cadastros:rCadastros,analises:rAnalises,aprog:rAnalises,emissao:rEmissao,eprontos:rEmissao,eemitir:rEmissao,eemitidos:rEmissao,cargas:rCargas,cgproc:rProcPad,cgtest:rTestesCarga,cginv:rCargas,cgcom:rCargas,descritores:rDescritores,cooperados:rCooperados,procs:rProcs,gplan:rPlan,ginv:rPainelInv,gsoja:rGestao,geq:rOcupacao,iso:rISO,iso_es:rISOGrp,iso_temp:rISOGrp,iso_bal:rISOv27,iso_dash:rISOv27,iso_hist:rISOv27,iso_cfg:rISOv27,iso_arq:rISOv27,iso_ph:rISOReg,iso_cnt:rISOGrp,cnt_map:rISOGrp,aprovacoes:rTarefasRT,critica:rTarefasRT}[ui.tab]||rAReceber;
     root.innerHTML=rHeader()+'<main class="wrap" id="app">'+f()+'</main>';
     enhanceTables();
     checaFolha();aplicaMinData();guardaUI();
@@ -582,7 +588,7 @@ function rHeader(){
    '<div class="user"><div class="who"><b>'+esc(u.nome)+'</b><span>'+(u.papel==="RT"?"Responsável Técnica":"Analista")+'</span></div>'+
    '<span style="position:relative;display:inline-block"><button class="btn small hbtn" data-act="trocar" aria-expanded="'+(!!ui.envMenu)+'">Trocar ambiente ▾</button>'+(ui.envMenu?'<div class="envmenu">'+Object.keys(ENVS).map(function(k){return'<button data-env="'+k+'"'+(k===sess.env?' aria-current="true"':'')+'><b>'+ENVS[k].nome+'</b><small>'+ENVS[k].desc+'</small></button>'}).join("")+'</div>':'')+'</span><button class="btn small hbtn ghost" data-act="sair">Sair</button></div></div></header>'+rNav()}
 function grupos(){
-  if(sess.env==="carg")return[{nome:"",itens:[["cgproc","📋","Procedimento Padrão",""],["cargas","🫘","Soja semente",""],["cginv","🌾","Inverno semente",""],["cgcom","🚛","Cargas comerciais",""]]},{nome:"Cadastros",ic:"🗂️",itens:[["cooperados","👥","Cooperados",""],["procs","📍","Procedências",""],["descritores","📘","Descritores (VOC)",""]]}];
+  if(sess.env==="carg")return[{nome:"",itens:[["cgproc","📋","Procedimento Padrão",""],["cargas","🫘","Soja semente",""],["cginv","🌾","Inverno semente",""],["cgtest","🧪","Testes Carga",""],["cgcom","🚛","Cargas comerciais",""]]},{nome:"Cadastros",ic:"🗂️",itens:[["cooperados","👥","Cooperados",""],["procs","📍","Procedências",""],["descritores","📘","Descritores (VOC)",""]]}];
   var nA=db.areceber.length,rt=user().rt,g=[{nome:"",itens:[["cadastros","🗂️","Cadastros",""]]},
     {nome:"",itens:[["areceber","📥","Recebimento de amostras",nA?String(nA):""]]}],
     fa=[["analises","🔬","Tarefas do analista",""]];
@@ -721,6 +727,60 @@ function rProcPad(){var cor=function(w){return w==="Produção"?["#f1f5f9","#475
       (s[4].length?'<div style="margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-left:5px solid #f59e0b;border-radius:10px;padding:10px 14px"><div style="font-weight:800;color:#92400e;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px">⚠️ Atenção</div><ul style="margin:0;padding-left:20px;line-height:1.7;color:#78350f">'+s[4].map(function(x){return'<li>'+x+'</li>'}).join("")+'</ul></div>':'')+
       (s[5].length?'<details style="margin-top:12px"><summary style="cursor:pointer;color:'+c[2]+';font-weight:700">📷 Ver prints ('+s[5].length+')</summary><div class="stack" style="margin-top:10px">'+s[5].map(function(f){return'<a href="'+f+'.png" target="_blank" rel="noopener"><img src="'+f+'.png" loading="lazy" alt="" style="max-width:100%;border:1px solid #e2e8f0;border-radius:8px"></a>'}).join("")+'</div></details>':'')+'</div></section>'});
   return h+'</div>'}
+/* ===== Testes Carga: TZ por campo/dia + DOSN importada do Agrotis ===== */
+function tzNorm(v){return String(v||"").trim().toUpperCase().replace(/\s+/g," ")}
+function tkNorm(v){return String(v||"").replace(/\D/g,"").replace(/^0+/,"")}
+function tzDe(c){var k=tzNorm(c.campo);if(!k||!c.data)return null;return(store.cgtz||[]).filter(function(t){return tzNorm(t.campo)===k&&t.data===c.data})[0]||null}
+function dosnDe(c){var k=tkNorm(c.ticket);if(!k)return null;return(store.cgdosn||[]).filter(function(d){return tkNorm(d.ticket)===k}).sort(function(a,b){return(b.protocolo||0)-(a.protocolo||0)})[0]||null}
+function dosnTxt(q,id){q=q===""||q==null?"":String(q);return(q===""||q==="0")&&!id?"0":esc(q)+(id?' <span class="note">'+esc(id)+'</span>':"")}
+function cgTestesPainel(c){if(!CG[c.tipo||"soja"].timer||c.tipo!=="inv")return"";var t=tzDe(c),d=dosnDe(c);
+  return'<section class="panel stack" style="margin-top:12px"><h2 style="margin:0">🧪 Testes da carga</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">'+
+   '<div class="rule" style="border-color:#2563eb;background:#eff6ff"><b>Tetrazólio (campo '+esc(c.campo||"—")+' · '+(c.data?fmtDate(c.data):"—")+')</b><span>'+(t?'Viabilidade: <b>'+esc(t.viab)+'%</b> · '+esc(t.analista||""):'Ainda não lançado.')+'</span></div>'+
+   '<div class="rule" style="border-color:#7c3aed;background:#f5f3ff"><b>DOSN (Agrotis)</b><span>'+(d?'Protocolo '+esc(d.protocolo)+(d.dataConc?' · concluída em '+esc(d.dataConc):' · <b>em andamento</b>')+' · Obrigatória: '+dosnTxt(d.obrig.q,d.obrig.id)+' · Outras espécies: '+dosnTxt(d.outras.q,d.outras.id)+' · Silvestres: '+dosnTxt(d.silv.q,d.silv.id)+' · Nocivas toleradas: '+dosnTxt(d.ntol.q,d.ntol.id)+' · Nocivas proibidas: '+dosnTxt(d.nproib.q,d.nproib.id)+(d.obs?'<br><b>Obs.:</b> '+esc(d.obs):''):'Ainda não importada.')+'</span></div></div></section>'}
+function rTestesCarga(){var u=me(),sub=ui.tcSub||"tz";
+  var h='<div class="stack"><div class="panelhead"><h1>🧪 Testes Carga</h1></div><p class="note" style="margin:0">Testes feitos após o recebimento das cargas de inverno: <b>Tetrazólio</b> (um por campo no dia) e <b>DOSN</b> (uma por carga, importada do relatório do Agrotis).</p>'+
+    '<div class="inline" style="gap:8px">'+[["tz","Tetrazólio (por campo)"],["dosn","DOSN (Agrotis)"]].map(function(x){return'<button class="btn'+(sub===x[0]?' primary':' ghost')+'" data-tcsub="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
+  return h+(sub==="tz"?rTZ(u):rDOSN(u))+'</div>'}
+function rTZ(u){var inv=(store.cargas||[]).filter(function(c){return c.tipo==="inv"&&c.campo&&c.data}),grp={};
+  inv.forEach(function(c){var k=tzNorm(c.campo)+"|"+c.data;if(!grp[k])grp[k]={campo:c.campo,data:c.data,cultivar:c.cultivar||"",especie:c.especie||"",n:0,tk:[]};grp[k].n++;if(c.ticket)grp[k].tk.push(c.ticket)});
+  var pend=Object.keys(grp).map(function(k){return grp[k]}).filter(function(g){return!(store.cgtz||[]).some(function(t){return tzNorm(t.campo)===tzNorm(g.campo)&&t.data===g.data})}).sort(function(a,b){return a.data<b.data?1:-1});
+  var F=ui.tzForm||{campo:"",data:today(),viab:"",cultivar:""};
+  var h='<section class="panel stack"><h2 style="margin:0">Lançar viabilidade</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">'+
+    '<div class="field"><label for="tz-campo">Campo</label><input id="tz-campo" list="tz-campos" value="'+esc(F.campo)+'"><datalist id="tz-campos">'+Object.keys(grp).map(function(k){return grp[k].campo}).filter(function(v,i,a){return a.indexOf(v)===i}).map(function(v){return'<option value="'+esc(v)+'">'}).join("")+'</datalist></div>'+
+    '<div class="field"><label for="tz-data">Data de recebimento</label><input id="tz-data" type="date" value="'+esc(F.data)+'"></div>'+
+    '<div class="field"><label for="tz-cult">Cultivar</label><input id="tz-cult" value="'+esc(F.cultivar||"")+'"></div>'+
+    '<div class="field"><label for="tz-viab">Viabilidade (%)</label><input id="tz-viab" inputmode="decimal" value="'+esc(F.viab)+'" class="mono"></div></div>'+
+    '<div class="inline"><button class="btn primary" data-act="tz-salvar">Salvar TZ</button><span class="note">Vale para todas as cargas desse campo nesse dia.</span></div></section>';
+  h+='<section class="panel stack"><h2 style="margin:0">Campos recebidos sem TZ <span class="badge'+(pend.length?' b-warn':' b-c')+'">'+pend.length+'</span></h2>'+(pend.length?'<div class="tablewrap"><table class="table"><thead><tr><th>Data</th><th>Campo</th><th>Cultivar</th><th>Cargas</th><th></th></tr></thead><tbody>'+pend.map(function(g){return'<tr><td>'+fmtDate(g.data)+'</td><td><b>'+esc(g.campo)+'</b></td><td>'+esc(g.cultivar)+'</td><td>'+g.n+(g.tk.length?' <span class="note">(tickets '+esc(g.tk.join(", "))+')</span>':'')+'</td><td><button class="btn small" data-tzpre="'+esc(g.campo)+'|'+g.data+'|'+esc(g.cultivar)+'">Lançar</button></td></tr>'}).join("")+'</tbody></table></div>':'<p class="note" style="margin:0">Nenhum campo pendente.</p>')+'</section>';
+  var L=(store.cgtz||[]).slice().sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:0});
+  h+='<section class="panel stack"><h2 style="margin:0">TZ lançados</h2>'+(L.length?'<div class="tablewrap"><table class="table"><thead><tr><th>Data</th><th>Campo</th><th>Cultivar</th><th>Viabilidade</th><th>Cargas</th><th>Analista</th><th></th></tr></thead><tbody>'+L.map(function(t){var n=inv.filter(function(c){return tzNorm(c.campo)===tzNorm(t.campo)&&c.data===t.data}).length;return'<tr><td>'+fmtDate(t.data)+'</td><td><b>'+esc(t.campo)+'</b></td><td>'+esc(t.cultivar||"")+'</td><td><b>'+esc(t.viab)+'%</b></td><td>'+n+'</td><td>'+esc(t.analista||"")+'</td><td>'+(u&&(u.papel==="RT"||t.analista===u.nome)?'<button class="btn small ghost" data-tzdel="'+t.id+'">Excluir</button>':'')+'</td></tr>'}).join("")+'</tbody></table></div>':'<p class="note" style="margin:0">Nenhum TZ lançado ainda.</p>')+'</section>';
+  return h}
+function rDOSN(u){var L=(store.cgdosn||[]).slice().sort(function(a,b){return(b.protocolo||0)-(a.protocolo||0)}),q=(ui.dosnBusca||"").toLowerCase();
+  if(q)L=L.filter(function(d){return JSON.stringify(d).toLowerCase().indexOf(q)>=0});
+  var cg=function(d){var k=tkNorm(d.ticket);return(store.cargas||[]).filter(function(c){return tkNorm(c.ticket)===k})[0]};
+  var h='<section class="panel stack"><h2 style="margin:0">Importar relatório do Agrotis</h2><p class="note" style="margin:0">No Agrotis, tire o <b>Relatório de Qualidade – Inverno</b> (.xlsx) e escolha o arquivo abaixo. Entram só as linhas de carga (identificação com <b>TICKET</b>). Se a mesma carga vier de novo, os dados são atualizados.</p>'+
+    '<div class="inline"><input type="file" id="dosn-file" accept=".xlsx,.xls,.csv"><span id="dosn-st" class="note"></span></div></section>';
+  h+='<section class="panel stack"><div class="inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">DOSN das cargas <span class="badge b-c">'+L.length+'</span></h2><input id="dosn-busca" placeholder="Buscar ticket, cultivar, espécie…" value="'+esc(ui.dosnBusca||"")+'" style="max-width:280px"></div>'+
+    (L.length?'<div class="tablewrap"><table class="table" style="font-size:13px"><thead><tr><th>Ticket</th><th>Protocolo</th><th>Data</th><th>Cultivar</th><th>Campo</th><th>Obrigatória</th><th>Outras espécies</th><th>Silvestres</th><th>Nocivas toleradas</th><th>Nocivas proibidas</th><th>Observações</th><th>Analista</th></tr></thead><tbody>'+
+     L.map(function(d){var c=cg(d);return'<tr><td><b>'+esc(d.ticket)+'</b>'+(c?'':' <span class="badge b-warn" title="Carga não encontrada no sistema">sem carga</span>')+'</td><td>'+esc(d.protocolo)+(d.dataConc?'':' <span class="badge b-warn">em andamento</span>')+'</td><td>'+esc(d.data||"")+'</td><td>'+esc(d.cultivar||"")+'</td><td>'+esc(c&&c.campo||"")+'</td><td>'+dosnTxt(d.obrig.q,d.obrig.id)+'</td><td>'+dosnTxt(d.outras.q,d.outras.id)+'</td><td>'+dosnTxt(d.silv.q,d.silv.id)+'</td><td>'+dosnTxt(d.ntol.q,d.ntol.id)+'</td><td>'+dosnTxt(d.nproib.q,d.nproib.id)+'</td><td style="min-width:220px">'+esc(d.obs||"")+'</td><td>'+esc(d.analista||"")+'</td></tr>'}).join("")+'</tbody></table></div>':'<p class="note" style="margin:0">Nenhuma DOSN importada ainda.</p>')+'</section>';
+  return h}
+function xlsxLib(cb){if(window.XLSX)return cb(null,window.XLSX);var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=function(){cb(null,window.XLSX)};s.onerror=function(){cb("Não foi possível carregar o leitor de Excel (verifique a internet).")};document.head.appendChild(s)}
+function dosnImport(file){var st=document.getElementById("dosn-st");if(st)st.textContent="Lendo arquivo…";
+  xlsxLib(function(err,X){if(err){toast(err);if(st)st.textContent=err;return}var fr=new FileReader();fr.onload=function(){try{
+    var wb=X.read(new Uint8Array(fr.result),{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=X.utils.sheet_to_json(ws,{header:1,defval:"",raw:false});
+    var H=(rows[0]||[]).map(function(x){return String(x).trim().toUpperCase()}),ix=function(n){return H.indexOf(n)};
+    var I={prot:ix("PROTOCOLO"),cult:ix("CULTURA"),cv:ix("CULTIVAR"),id:ix("IDENTIFICAÇÃO"),cat:ix("CATEGORIA"),dt:ix("DATA RECEBIMENTO"),
+      oq:ix("DOSN - ANÁLISE OBRIGATÓRIA - QUANTIDADE"),oi:ix("DOSN - ANÁLISE OBRIGATÓRIA - IDENTIFICAÇÃO"),eq:ix("DOSN - OUTRAS ESPÉCIES - QUANTIDADE"),ei:ix("DOSN - OUTRAS ESPÉCIES - IDENTIFICAÇÃO"),
+      sq:ix("DOSN - SEMENTES SILVESTRES - QUANTIDADE"),si:ix("DOSN - SEMENTES SILVESTRES - IDENTIFICAÇÃO"),tq:ix("DOSN - NOCIVAS TOLERADAS - QUANTIDADE"),ti:ix("DOSN - NOCIVAS TOLERADAS - IDENTIFICAÇÃO"),
+      pq:ix("DOSN - NOCIVAS PROIBIDAS - QUANTIDADE"),pi:ix("DOSN - NOCIVAS PROIBIDAS - IDENTIFICAÇÃO"),obs:ix("DOSN - OBSERVAÇÕES GERAIS"),an:ix("OS - ANALISTA"),dc:ix("OS - DATA DE CONCLUSÃO")};
+    if(I.prot<0||I.id<0||I.oq<0){toast("Arquivo não reconhecido: use o Relatório de Qualidade – Inverno do Agrotis.");if(st)st.textContent="Arquivo não reconhecido.";return}
+    var g=function(r,k){return I[k]<0?"":String(r[I[k]]==null?"":r[I[k]]).trim()},nov=0,at=0,ign=0,semRes=0;
+    rows.slice(1).forEach(function(r){var ident=g(r,"id"),m=ident.match(/TICKET\D*(\d+)/i);if(!g(r,"prot"))return;if(!m){ign++;return}
+      var d={id:"p"+g(r,"prot"),protocolo:Number(g(r,"prot"))||g(r,"prot"),ticket:m[1],ident:ident,cultura:g(r,"cult"),cultivar:g(r,"cv"),categoria:g(r,"cat"),data:g(r,"dt"),
+        obrig:{q:g(r,"oq"),id:g(r,"oi")},outras:{q:g(r,"eq"),id:g(r,"ei")},silv:{q:g(r,"sq"),id:g(r,"si")},ntol:{q:g(r,"tq"),id:g(r,"ti")},nproib:{q:g(r,"pq"),id:g(r,"pi")},obs:g(r,"obs"),analista:g(r,"an"),dataConc:g(r,"dc"),importadoEm:nowISO()};
+      if(!g(r,"dc")&&!d.obs&&d.obrig.q===""){semRes++;return}
+      var ex=(store.cgdosn||[]).filter(function(x){return x.id===d.id})[0];if(ex){var a=JSON.stringify(Object.assign({},ex,{importadoEm:""})),b=JSON.stringify(Object.assign({},d,{importadoEm:""}));if(a!==b){Object.assign(ex,d);at++}}else{store.cgdosn.push(d);nov++}});
+    save();var msg=nov+" nova(s), "+at+" atualizada(s)"+(ign?" · "+ign+" linha(s) sem TICKET ignoradas":"")+(semRes?" · "+semRes+" ainda sem resultado":"");toast("DOSN importadas: "+msg);render();var st2=document.getElementById("dosn-st");if(st2)st2.textContent=msg}catch(e){toast("Erro ao ler o arquivo: "+e.message)}};fr.readAsArrayBuffer(file)})}
 function rCgEmBreve(){return rCargas()}
 function rCargas(){var u=user(),tp=cgTipoTab(ui.tab),C=CG[tp],L=(store.cargas||[]).filter(function(x){return(x.tipo||"soja")===tp}).slice().sort(function(a,b){return(b.criadaEm||"")<(a.criadaEm||"")?-1:1}),c=ui.cargaId&&L.filter(function(x){return x.id===ui.cargaId})[0];
   if(c)return rCarga(c,u);
@@ -803,7 +863,8 @@ function etqPanel(c,u){var C=CG[c.tipo||"soja"],pronto=C.timer?!!c.liberadaEm:!!
    '<div class="tksec">Observações</div><div class="tko">'+esc(c.obs||"")+'</div>'+
    '<div class="tkbot"><div class="tkms">'+mbox+'</div><div class="tkq"><div class="tkqn">'+esc(c.cultivar||"—")+'</div><img src="'+qrImg(qrCult(c),4)+'" alt="QR da cultivar"></div></div>'+
   '</div></div></section>'}
-function rCarga(c,u){var C=CG[c.tipo||"soja"],st=cgStatus(c),nf=cgNF(c),ro=C.timer?(nf?!!(c.liberadaEm||c.finalizadaEm):(st==="liberada"||st==="finalizada")):!!c.concluidaEm;
+function rCarga(c,u){return rCarga0(c,u)+cgTestesPainel(c)}
+function rCarga0(c,u){var C=CG[c.tipo||"soja"],st=cgStatus(c),nf=cgNF(c),ro=C.timer?(nf?!!(c.liberadaEm||c.finalizadaEm):(st==="liberada"||st==="finalizada")):!!c.concluidaEm;
   var h='<div class="stack"><div class="inline" style="justify-content:space-between"><button class="btn ghost" data-act="cg-voltar">← Voltar</button><div>'+cgBadge(c)+'</div></div>';
   var dI=ro||c.dadosOk?" disabled":"";
   h+='<section class="panel stack"><div class="panelhead" style="margin:0"><h2>Dados da carga</h2>'+(c.dadosOk&&!ro?'<span class="badge b-c">✔ Salvo</span>':'')+'</div>'+
@@ -2325,7 +2386,10 @@ root.addEventListener("submit",function(ev){
 });
 function dataMinTeste(){var pp=ui.aprot&&db&&(db.protocolos||[]).filter(function(x){return x.id===ui.aprot})[0];return pp&&pp.entrada?String(pp.entrada).slice(0,10):""}
 function guardaData(ev){var t=ev.target;if(!t||t.type!=="date"||t.dataset.d||!ui.aprot||!t.value)return;var mn=dataMinTeste();if(mn&&t.value<mn){ev.stopImmediatePropagation();if(ev.type==="change")toast("A data não pode ser anterior ao recebimento da amostra ("+fmtDate(mn)+").");t.value=t.defaultValue>=mn?t.defaultValue:""}}
-root.addEventListener("input",guardaData,true);root.addEventListener("change",guardaData,true);
+root.addEventListener("input",guardaData,true);
+root.addEventListener("change",function(ev){if(ev.target&&ev.target.id==="dosn-file"&&ev.target.files&&ev.target.files[0])dosnImport(ev.target.files[0])});
+root.addEventListener("input",function(ev){var t=ev.target;if(!t)return;if(t.id==="dosn-busca"){ui.dosnBusca=t.value;clearTimeout(window.__dbT);window.__dbT=setTimeout(function(){render();var b=document.getElementById("dosn-busca");if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length)}},300)}
+  if(/^tz-(campo|data|viab|cult)$/.test(t.id)){ui.tzForm={campo:val("tz-campo"),data:val("tz-data"),viab:val("tz-viab"),cultivar:val("tz-cult")}}});root.addEventListener("change",guardaData,true);
 function aplicaMinData(){var mn=dataMinTeste();if(!mn)return;document.querySelectorAll('main input[type="date"]').forEach(function(el){if(el.dataset.d)return;el.min=mn;if(el.value&&el.value<mn){el.style.borderColor="var(--bad)";el.title="Data anterior ao recebimento ("+fmtDate(mn)+")"}})}
 root.addEventListener("input",function(ev){var tc=ev.target;if(tc&&tc.dataset&&tc.dataset.rdq){ui.rdBusca=tc.value;render();var e2=document.getElementById("rd-busca");if(e2){e2.focus();e2.setSelectionRange(e2.value.length,e2.value.length)}return}if(tc&&tc.dataset&&tc.dataset.coopq){ui.coopBusca=tc.value;render();var e=document.getElementById("cp-busca");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}return}if(tc&&tc.dataset&&tc.dataset.cgv){var cc=(store.cargas||[]).filter(function(x){return x.id===ui.cargaId})[0];if(cc&&cgEditavel(cc,tc.dataset.cgv)){cc[tc.dataset.cgv]=tc.value;save()}return}
 
@@ -2402,6 +2466,14 @@ root.addEventListener("change",function(ev){var tc2=ev.target;if(tc2&&tc2.datase
   if(t.dataset.usr){var us=store.usuarios.filter(function(y){return y.id===t.dataset.usr})[0];upd(us,"Usuário "+us.email);if(t.dataset.k==="papel")lasSyncPerfil(us.email,{papel:t.value==="RT"?"rt":"analista"});return}
 });
 root.addEventListener("click",function(ev){
+  var tcs=ev.target.closest("[data-tcsub]");if(tcs){ui.tcSub=tcs.dataset.tcsub;render();return}
+  var tzp=ev.target.closest("[data-tzpre]");if(tzp){var pp=tzp.dataset.tzpre.split("|");ui.tzForm={campo:pp[0],data:pp[1],cultivar:pp[2]||"",viab:""};render();var vi=document.getElementById("tz-viab");if(vi)vi.focus();return}
+  var tzd=ev.target.closest("[data-tzdel]");if(tzd){store.cgtz=(store.cgtz||[]).filter(function(x){return x.id!==tzd.dataset.tzdel});save();render();toast("TZ excluído.");return}
+  if(ev.target.closest('[data-act="tz-salvar"]')){var cp=val("tz-campo"),dt=val("tz-data"),vb=val("tz-viab").replace(",","."),cv=val("tz-cult");
+    if(!cp||!dt||vb===""){toast("Preencha campo, data e viabilidade.");return}var vn=Number(vb);if(!(vn>=0&&vn<=100)){toast("Viabilidade deve ficar entre 0 e 100.");return}
+    var ex=(store.cgtz||[]).filter(function(t){return tzNorm(t.campo)===tzNorm(cp)&&t.data===dt})[0],uu=me();
+    if(ex){ex.viab=String(vn).replace(".",",");ex.cultivar=cv||ex.cultivar;ex.analista=uu?uu.nome:"";ex.em=nowISO()}else store.cgtz.push({id:uid(),campo:cp.trim(),data:dt,cultivar:cv,viab:String(vn).replace(".",","),analista:uu?uu.nome:"",em:nowISO()});
+    ui.tzForm=null;save();render();toast(ex?"TZ atualizado.":"TZ salvo.");return}
   var ep=ev.target.closest("[data-envpick]");if(ep){var nx=ep.dataset.envpick;sess.env=nx;ui.tab=nx==="carg"?"cargas":"areceber";saveSess();lasEnvSet();render();return}
   var pg=ev.target.closest("[data-procgo]");if(pg){ev.preventDefault();var el=document.getElementById("proc-"+pg.dataset.procgo);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
   var th=ev.target.closest("th[data-dts]");if(th&&!ev.target.closest("input")){var q2=th.dataset.dts.split("|");ui.dts=ui.dts||{};var cur=ui.dts[q2[0]];ui.dts[q2[0]]=cur&&cur.c===+q2[1]?(cur.d>0?{c:+q2[1],d:-1}:null):{c:+q2[1],d:1};var tb2=document.getElementById(q2[0]);if(tb2)applyDt(tb2);return}
