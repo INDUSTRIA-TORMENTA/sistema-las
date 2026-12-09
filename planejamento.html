@@ -396,9 +396,11 @@ const POOLS={
   tz_color:{l:"TZ · coloração + leitura",s:"voctz",c:20},
   voc:{l:"VOC",s:"voctz",c:20},
   pms_soja:{l:"PMS/Peneiras/DM/Esverdeado · soja",s:"pms",c:20},
-  pur_inv:{l:"Pureza/DOSN · Prévia inverno",s:"pur",c:null},
+  pur_inv:{l:"Pureza · Prévia inverno",s:"pur",c:null},
+  dosn_inv:{l:"DOSN · Prévia inverno",s:"pur",c:null},
   pms_inv:{l:"PMS · inverno",s:"pms",c:null},
-  bas_pur:{l:"Definitiva soja · Pureza/DOSN",s:"bas",c:null},
+  bas_pur:{l:"Definitiva soja · Pureza",s:"bas",c:null},
+  bas_dosn:{l:"Definitiva soja · DOSN",s:"bas",c:null},
   bas_cond:{l:"Definitiva soja · germ. condicionamento",s:"bas",c:null},
   bas_plantio:{l:"Definitiva soja · germ. plantio",s:"bas",c:null},
   bas_leitura:{l:"Definitiva soja · germ. leitura",s:"bas",c:null},
@@ -417,7 +419,8 @@ const POOLS={
   inv_leitura:{l:"Germ. inverno · leitura",s:"umida",cg:"umida_leitura"},
   inv_cant_plantio:{l:"Canteiro inverno · plantio",s:"cant",c:null},
   inv_cant_leitura:{l:"Canteiro inverno · leitura",s:"cant",c:null},
-  bas_inv_pur:{l:"Definitiva inverno · Pureza/DOSN",s:"bas",c:null},
+  bas_inv_pur:{l:"Definitiva inverno · Pureza",s:"bas",c:null},
+  bas_inv_dosn:{l:"Definitiva inverno · DOSN",s:"bas",c:null},
   bas_inv_sem:{l:"Definitiva inverno · germ. plantio",s:"bas",c:null},
   bas_inv_pre:{l:"Definitiva inverno · germ. plantio (pré-esfriamento)",s:"bas",c:null},
   bas_inv_transf:{l:"Definitiva inverno · transferência",s:"bas",c:null},
@@ -432,18 +435,21 @@ const FIXED={
   vig_soja:{l:"Vigor",cl:"Vigor 24h (água ou salino)",steps:[["Condicionamento","vig_cond"],["Plantio","vig_plantio"],["Leitura","vig_leitura"]],off:[0,1,7]},
   vig_48:{l:"Vigor",cl:"Vigor 48h água",steps:[["Condicionamento","vig_cond"],["Plantio","vig_plantio"],["Leitura","vig_leitura"]],off:[0,2,8]},
   cant_soja:{l:"Canteiro",steps:[["Plantio","cant_plantio"],["1ª leitura","cant_l1"],["Arranquio","cant_arr"]],off:[0,7,10]},
-  pur_inv:{l:"Pureza/DOSN",steps:[["Pureza/DOSN","pur_inv"]],off:[0]},
+  pur_inv:{l:"Pureza",steps:[["Pureza","pur_inv"]],off:[0]},
+  dosn_inv:{l:"DOSN",steps:[["DOSN","dosn_inv"]],off:[0]},
   pms_inv:{l:"PMS",steps:[["PMS","pms_inv"]],off:[0]},
   cant_inv:{l:"Canteiro",steps:[["Plantio","inv_cant_plantio"],["Leitura","inv_cant_leitura"]],off:[0,12]},
-  bas_pur:{l:"Pureza/DOSN",steps:[["Pureza/DOSN","bas_pur"]],off:[0]},
+  bas_pur:{l:"Pureza",steps:[["Pureza","bas_pur"]],off:[0]},
+  bas_dosn:{l:"DOSN",steps:[["DOSN","bas_dosn"]],off:[0]},
   bas_germ_soja:{l:"Germinação",steps:[["Condicionamento","bas_cond"],["Plantio","bas_plantio"],["Leitura","bas_leitura"]],off:[0,1,7]},
-  bas_pur_inv:{l:"Pureza/DOSN",steps:[["Pureza/DOSN","bas_inv_pur"]],off:[0]}
+  bas_pur_inv:{l:"Pureza",steps:[["Pureza","bas_inv_pur"]],off:[0]},
+  bas_dosn_inv:{l:"DOSN",steps:[["DOSN","bas_inv_dosn"]],off:[0]}
 };
 const SETS={
   "VQ|soja":["tz","voc","pms_soja","germ_soja","vig_soja","cant_soja"],
-  "VQ|inverno":["pur_inv","pms_inv","germ_inv","cant_inv"],
-  "BAS|soja":["bas_pur","bas_germ_soja"],
-  "BAS|inverno":["bas_pur_inv","bas_germ_inv"]
+  "VQ|inverno":["pur_inv","dosn_inv","tz","pms_inv","germ_inv","cant_inv"],
+  "BAS|soja":["bas_pur","bas_dosn","bas_germ_soja"],
+  "BAS|inverno":["bas_pur_inv","bas_dosn_inv","bas_germ_inv"]
 };
 const VIG_M=[["24a","24h água"],["24s","24h salino"],["48a","48h água"]];
 const tLabel=t=>TEST_LABEL(t.key)+(t.metodo?" "+t.metodo:"")+(t.var?" "+t.var:"");
@@ -702,7 +708,7 @@ $("#q-dl").addEventListener("click",async()=>{
 });
 
 /* ---------- entrada ---------- */
-function segInit(id,key){$$("#"+id+" button").forEach(b=>b.addEventListener("click",()=>{if(entry[key]!==b.dataset.v){entry.off=new Set();entry.ret=new Set()}entry[key]=b.dataset.v;preview=null;renderEntrada()}))}
+function segInit(id,key){$$("#"+id+" button").forEach(b=>b.addEventListener("click",()=>{if(entry[key]!==b.dataset.v){entry.off=new Set();entry.ret=new Set()}entry[key]=b.dataset.v;if(key==="cult"&&entry.cult==="inverno"&&!entry.off.size)entry.off.add("tz");preview=null;renderEntrada()}))}
 entry.off=new Set();entry.ret=new Set();
 function renderTests(){
   const wrap=$("#e-tests-wrap");wrap.hidden=false;
@@ -1104,9 +1110,9 @@ function weekText(){carryCache=null;const ini=monday(day),w=weekData(ini);
   return t}
 /* capacidade da frente (por dia) para a atividade, na safra atual; null = não entra na conta */
 function capOf(sk,k){const sf=cfg.safra==="soja"?"soja":"inverno";if((k.includes("inverno")?"inverno":"soja")!==sf)return null;
-  const ok=k.includes("Pureza/DOSN")||k.startsWith("PMS")||((sk==="umida"||sk==="cant")&&/(Plantio|Leitura|leitura|contagem|Arranquio)$/.test(k));
+  const ok=/Pureza|DOSN/.test(k)||k.startsWith("PMS")||((sk==="umida"||sk==="cant")&&/(Plantio|Leitura|leitura|contagem|Arranquio)$/.test(k));
   return ok?(sf==="soja"?(Number(cfg.capLabSoja)||20):(Number(cfg.capLab)||15)):null}
-function frontOf(sk,k){if(capOf(sk,k)==null)return null;if(k.includes("Pureza/DOSN"))return "Pureza/DOSN";if(k.startsWith("PMS"))return "PMS";
+function frontOf(sk,k){if(capOf(sk,k)==null)return null;if(/Pureza|DOSN/.test(k))return "Pureza/DOSN";if(k.startsWith("PMS"))return "PMS";
   const tipo=/Plantio$/.test(k)?"plantio":"leitura";return (sk==="cant"?"Canteiro · ":"Sala Úmida · ")+tipo}
 function renderRel(){
   carryCache=null;$("#rep").classList.add("land");
@@ -1120,7 +1126,7 @@ function renderRel(){
   let h='<div class="rep-h"><div class="t">LAS · Planejado × Real</div><div class="d">'+WD[dow(day)]+', '+brFull(day)+'</div></div>';
   h+='<div class="rep-kpi"><div><b>'+r.plan+'</b><span>Planejado</span></div><div><b>'+r.real+'</b><span>Real</span></div><div><b>'+pct+'%</b><span>Cumprido</span></div></div>';
   {const sf=cfg.safra==="soja"?"soja":"inverno",capL=sf==="soja"?(Number(cfg.capLabSoja)||20):(Number(cfg.capLab)||15),cult=k=>(k.includes("inverno")?"inverno":"soja")===sf;
-  const G=[["Sala Seca · Pureza/DOSN",(sk,k)=>k.includes("Pureza/DOSN")],["Sala Seca · PMS",(sk,k)=>k.startsWith("PMS")],["Sala Úmida · Plantio",(sk,k)=>sk==="umida"&&/Plantio$/.test(k)],["Sala Úmida · Leitura",(sk,k)=>sk==="umida"&&/(Leitura|contagem)$/.test(k)],["Canteiro · Plantio",(sk,k)=>sk==="cant"&&/Plantio$/.test(k)],["Canteiro · Leitura",(sk,k)=>sk==="cant"&&/(leitura|Leitura|Arranquio)$/.test(k)]];
+  const G=[["Sala Seca · Pureza/DOSN",(sk,k)=>/Pureza|DOSN/.test(k)],["Sala Seca · PMS",(sk,k)=>k.startsWith("PMS")],["Sala Úmida · Plantio",(sk,k)=>sk==="umida"&&/Plantio$/.test(k)],["Sala Úmida · Leitura",(sk,k)=>sk==="umida"&&/(Leitura|contagem)$/.test(k)],["Canteiro · Plantio",(sk,k)=>sk==="cant"&&/Plantio$/.test(k)],["Canteiro · Leitura",(sk,k)=>sk==="cant"&&/(leitura|Leitura|Arranquio)$/.test(k)]];
   const cg=G.map(([l,f])=>{let real=0,tem=false;r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>{if(f(sr.sk,k)&&cult(k)&&o.manual){real+=o.real;tem=true}}));return {l,real,tem}});
   const totR=cg.reduce((a,c)=>a+c.real,0),totC=capL*G.length;
   if(cg.some(c=>c.tem)){
@@ -1133,8 +1139,8 @@ function renderRel(){
     const capCell=u=>u==null?'–':'<span class="cell '+(u>100?'bad':u>=80?'warn':'ok')+'">'+u+'%</span>';
     /* Pureza/DOSN do BAS vai junto da Pureza/DOSN da VQ (mesma bancada, mesma capacidade) */
     const disp=r.rows.map(s=>({sk:s.sk,acts:s.acts.slice()}));
-    {const bs=disp.find(s=>s.sk==="bas");const bp=bs?bs.acts.filter(([k])=>k.includes("Pureza/DOSN")):[];
-     if(bp.length){bs.acts=bs.acts.filter(([k])=>!k.includes("Pureza/DOSN"));let ps=disp.find(s=>s.sk==="pur");
+    {const bs=disp.find(s=>s.sk==="bas");const bp=bs?bs.acts.filter(([k])=>/Pureza|DOSN/.test(k)):[];
+     if(bp.length){bs.acts=bs.acts.filter(([k])=>!/Pureza|DOSN/.test(k));let ps=disp.find(s=>s.sk==="pur");
        if(!ps){ps={sk:"pur",acts:[]};const i=disp.findIndex(s=>SALA_ORDER.indexOf(s.sk)>SALA_ORDER.indexOf("pur"));disp.splice(i<0?disp.length:i,0,ps)}
        ps.acts=ps.acts.concat(bp)}}
     for(let i=disp.length-1;i>=0;i--)if(!disp[i].acts.length)disp.splice(i,1);
@@ -1260,9 +1266,9 @@ const ENV_N={cred:"Credenciado",fora:"Fora do escopo"};
 function parentPend(){try{return window.parent.__planPend?window.parent.__planPend():[]}catch(e){return[]}}
 function pendKeys(x){const soja=/soja/i.test(x.esp),cult=soja?"soja":"inverno",tipo=x.fin==="Prévia"?"VQ":"BAS",rev=x.fin==="Revalidação",set=SETS[tipo+"|"+cult],an=(x.an||[]).join("|").toLowerCase(),has=w=>an.indexOf(w)>=0,w=[];
   if(tipo==="VQ"&&soja){if(has("tetraz"))w.push("tz");if(has("voc"))w.push("voc");if(has("peso de mil")||has("peneira")||has("visua"))w.push("pms_soja");if(has("germina"))w.push("germ_soja");if(has("vigor"))w.push("vig_soja");if(has("canteiro"))w.push("cant_soja")}
-  else if(tipo==="VQ"){if(has("pureza")||has("dosn"))w.push("pur_inv");if(has("peso de mil"))w.push("pms_inv");if(has("germina"))w.push("germ_inv");if(has("canteiro"))w.push("cant_inv")}
-  else if(soja){if(has("pureza")||has("dosn"))w.push("bas_pur");if(has("germina"))w.push("bas_germ_soja");if(has("tetraz"))w.push("tz");if(has("voc"))w.push("voc");if(has("peso de mil")||has("peneira")||has("visua"))w.push("pms_soja");if(has("vigor"))w.push("vig_soja");if(has("canteiro"))w.push("cant_soja")}
-  else{if(has("pureza")||has("dosn"))w.push("bas_pur_inv");if(has("germina"))w.push("bas_germ_inv");if(has("peso de mil"))w.push("pms_inv");if(has("canteiro"))w.push("cant_inv")}
+  else if(tipo==="VQ"){if(has("pureza"))w.push("pur_inv");if(has("dosn"))w.push("dosn_inv");if(has("tetraz"))w.push("tz");if(has("peso de mil"))w.push("pms_inv");if(has("germina"))w.push("germ_inv");if(has("canteiro"))w.push("cant_inv")}
+  else if(soja){if(has("pureza"))w.push("bas_pur");if(has("dosn"))w.push("bas_dosn");if(has("germina"))w.push("bas_germ_soja");if(has("tetraz"))w.push("tz");if(has("voc"))w.push("voc");if(has("peso de mil")||has("peneira")||has("visua"))w.push("pms_soja");if(has("vigor"))w.push("vig_soja");if(has("canteiro"))w.push("cant_soja")}
+  else{if(has("pureza"))w.push("bas_pur_inv");if(has("dosn"))w.push("bas_dosn_inv");if(has("tetraz"))w.push("tz");if(has("germina"))w.push("bas_germ_inv");if(has("peso de mil"))w.push("pms_inv");if(has("canteiro"))w.push("cant_inv")}
   return{cult,tipo,rev,keys:w}}
 function espPlan(n){const N=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");const e=cfg.especies.find(e=>N(e[0])===N(n));return e?e[0]:n}
 function pendList(){if(!cfg.integrarReceb)return[];const ign=new Set(cfg.ignorados||[]);return parentPend().filter(x=>!protos.has(x.id)&&!ign.has(x.id))}

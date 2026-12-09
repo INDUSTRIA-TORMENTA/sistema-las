@@ -42,7 +42,7 @@ function colListen(col,ok,ko){var C=COL[col]||(COL[col]={map:new Map(),json:new 
   if(C.loaded){setTimeout(function(){var ch=[];C.map.forEach(function(v,k){ch.push({type:"added",doc:mkDoc(k,v)})});ok(snap(C,ch))},0)}
   else if(!C.loading){C.loading=fetchAll(col).then(function(rows){rows.forEach(function(r){C.map.set(r.id,r.data);C.json.set(r.id,JSON.stringify(r.data))});C.loaded=true;var ch=[];C.map.forEach(function(v,k){ch.push({type:"added",doc:mkDoc(k,v)})});emit(C,ch)},function(e){C.loading=null;C.subs.forEach(function(s){s.ko&&s.ko(e)})})}
   return function(){C.subs=C.subs.filter(function(x){return x!==sub})}}
-function localSet(col,id,data){var C=COL[col];if(C&&C.loaded){C.map.set(id,data);C.json.set(id,JSON.stringify(data))}}
+function localSet(col,id,data){var C=COL[col];if(C&&C.loaded){var ex=C.map.has(id);C.map.set(id,data);C.json.set(id,JSON.stringify(data));if(/^plan_/.test(col))emit(C,[{type:ex?"modified":"added",doc:mkDoc(id,data)}])}}
 function localDel(col,id){var C=COL[col];if(C&&C.loaded){C.map.delete(id);C.json.delete(id)}}
 function docRef(col,id){return{id:id,
   set:function(data){data=JSON.parse(JSON.stringify(data==null?{}:data));return sb.from("las_docs").upsert({col:col,id:id,data:data},{onConflict:"col,id"}).then(function(r){if(r.error)throw err(r.error);localSet(col,id,data);return{}})},
@@ -371,7 +371,7 @@ var ANALISES=["Análise de Pureza","DOSN","VOC","Teste de Germinação","Tetraz�
 
 var FINALIDADES=["Prévia","Definitiva","Revalidação"];
 var REQ="SEMENTES TORMENTA LTDA - MATRIZ";
-var ENVS={cred:{nome:"Credenciado",base:1,desc:"Espécies do escopo MAPA"},fora:{nome:"Fora do escopo",base:7001,desc:"Condução interna, sem documentos"},carg:{nome:"Classificação de cargas",base:0,desc:"Cargas de sementes recebidas na UBS"}};
+var ENVS={cred:{nome:"Credenciado",base:1,desc:"Espécies do escopo MAPA"},fora:{nome:"Fora do escopo",base:1,desc:"Condução interna, sem documentos"},carg:{nome:"Classificação de cargas",base:0,desc:"Cargas de sementes recebidas na UBS"}};
 function hojeSe(T,k,dis){if(T&&!T[k]&&!dis){T[k]=today();clearTimeout(HOJE_T);HOJE_T=setTimeout(function(){save()},80)}return(T&&T[k])||""}var HOJE_T=null;
 function uid(){return Math.random().toString(36).slice(2,10)}
 function today(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
@@ -1020,9 +1020,9 @@ var PL_POOLS={
   tz_color:{l:"TZ · coloração + leitura",s:"voctz",c:20},
   voc:{l:"VOC",s:"voctz",c:20},
   pms_soja:{l:"PMS/Peneiras/DM/Esverdeado · soja",s:"pms",c:20},
-  pur_inv:{l:"Pureza/DOSN · VQ inverno",s:"pur",c:null},
+  pur_inv:{l:"Pureza · Prévia inverno",s:"pur",c:null},dosn_inv:{l:"DOSN · Prévia inverno",s:"pur",c:null},
   pms_inv:{l:"PMS · inverno",s:"pms",c:null},
-  bas_pur:{l:"BAS soja · Pureza/DOSN",s:"bas",c:null},
+  bas_pur:{l:"Definitiva soja · Pureza",s:"bas",c:null},bas_dosn:{l:"Definitiva soja · DOSN",s:"bas",c:null},
   bas_cond:{l:"BAS soja · germ. condicionamento",s:"bas",c:null},
   bas_plantio:{l:"BAS soja · germ. plantio",s:"bas",c:null},
   bas_leitura:{l:"BAS soja · germ. leitura",s:"bas",c:null},
@@ -1041,7 +1041,7 @@ var PL_POOLS={
   inv_leitura:{l:"Germ. inverno · leitura",s:"umida",cg:"umida_leitura"},
   inv_cant_plantio:{l:"Canteiro inverno · plantio",s:"cant",c:null},
   inv_cant_leitura:{l:"Canteiro inverno · leitura",s:"cant",c:null},
-  bas_inv_pur:{l:"BAS inverno · Pureza/DOSN",s:"bas",c:null},
+  bas_inv_pur:{l:"Definitiva inverno · Pureza",s:"bas",c:null},bas_inv_dosn:{l:"Definitiva inverno · DOSN",s:"bas",c:null},
   bas_inv_sem:{l:"BAS inverno · germ. plantio",s:"bas",c:null},
   bas_inv_pre:{l:"BAS inverno · germ. plantio (pré-esfriamento)",s:"bas",c:null},
   bas_inv_transf:{l:"BAS inverno · transferência",s:"bas",c:null},
@@ -1049,8 +1049,23 @@ var PL_POOLS={
 },PL_SALAS={voctz:"Sala Seca · VOC e TZ",pms:"Sala Seca · PMS, Peneiras, DM e Esverdeado",pur:"Sala Seca · Pureza/DOSN",bas:"Sala Seca · BAS",umida:"Sala Úmida",cant:"Canteiro",def:"A definir"},PL_ORDER=["voctz","pms","pur","bas","umida","cant","def"],PLANP=[],PLAN_OK=false;
 function planSub(){if(!DB||planSub.on)return;planSub.on=true;try{DB.collection("plan_protocolos").onSnapshot(function(qs){PLANP=qs.docs.map(function(d){var o=d.data();o._id=d.id;return o});PLAN_OK=true;if(ui.tab==="aprog")render()},function(){})}catch(e){}}
 function addDia(d,n){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function pgUsuarios(){return(store.usuarios||[]).filter(function(x){return x.status==="ativo"&&x.nome}).map(function(x){return x.nome}).filter(function(v,i,a){return a.indexOf(v)===i}).sort()}
+function pgCorrTxt(c){return c.tipo==="desfazer"?'não foi feito (desfazer a baixa)':'quem fez foi <b>'+esc(c.para)+'</b>'}
+function pgCorrBox(x,uu){var h="";
+  if(x.corr){var rt=uu&&uu.rt;h+='<div style="margin:-2px 0 4px 6px;padding:8px 12px;border:1px solid #fcd34d;border-left:6px solid #f59e0b;background:#fffbeb;border-radius:10px;font-size:13px">⏳ <b>Correção aguardando a RT</b> · pedida por '+esc(x.corr.por)+' em '+fmtDT(x.corr.em)+': '+pgCorrTxt(x.corr)+'<br><span class="note">Motivo: '+esc(x.corr.motivo)+'</span>'+(rt?'<div class="inline" style="gap:6px;margin-top:6px"><button class="btn small primary" data-pgcok="'+esc(x.key)+'">Aprovar</button><button class="btn small ghost" data-pgcno="'+esc(x.key)+'">Recusar</button></div>':'')+'</div>'}
+  if(ui.pgCorr===x.key){var rt2=uu&&uu.rt;h+='<div style="margin:-2px 0 4px 6px;padding:10px 12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:10px" class="stack"><b>'+(rt2?'Alterar a baixa':'Pedir correção da baixa')+' · '+esc(x.n)+'</b>'+(rt2?'':'<span class="note" style="margin:0">A correção só vale depois que a RT aprovar.</span>')+
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px"><div class="field"><label for="pgc-para">Quem realmente fez</label><select id="pgc-para"><option value=""></option>'+pgUsuarios().map(function(n){return'<option value="'+esc(n)+'"'+(n===x.by?' disabled':'')+'>'+esc(n)+'</option>'}).join("")+'<option value="__nao">Ninguém: não foi feito (desfazer)</option></select></div>'+
+    '<div class="field"><label for="pgc-mot">Motivo</label><input id="pgc-mot" placeholder="Ex.: marquei a amostra errada"></div></div><div class="inline" style="gap:6px"><button class="btn small primary" data-pgcsend="'+esc(x.key)+'">'+(rt2?'Salvar alteração':'Enviar para a RT')+'</button><button class="btn small ghost" data-pgccan="1">Cancelar</button></div></div>'}
+  return h}
+function pgCorrPend(){var uu=user();if(!uu||!uu.rt||!PLAN_OK)return"";var L=[];
+  (PLANP||[]).forEach(function(p){(p.tests||[]).forEach(function(t,ti){(t.steps||[]).forEach(function(st,si){if(st.corr&&st.corr.status==="pendente")L.push({key:p._id+"|"+ti+"|"+si,n:String(p.numero),e:p.especie||"",l:st.l||"",d:st.date,by:st.doneBy||"",corr:st.corr})})})});
+  if(!L.length)return"";
+  return'<section class="panel stack" style="border:1px solid #fcd34d;background:#fffbeb"><h2 style="margin:0">⏳ Correções para aprovar <span class="badge b-warn">'+L.length+'</span></h2>'+L.map(function(x){return'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid #fde68a;background:#fff;border-radius:10px;padding:8px 12px"><span><b class="mono">'+esc(x.n)+'</b> <span class="note">'+esc([x.e,x.l].filter(Boolean).join(" · "))+' · '+fmtDate(x.d)+'</span><br>Baixa de <b>'+esc(x.by)+'</b> → '+pgCorrTxt(x.corr)+'<br><span class="note">Pedido por '+esc(x.corr.por)+' em '+fmtDT(x.corr.em)+' · Motivo: '+esc(x.corr.motivo)+'</span></span><span class="inline" style="gap:6px"><button class="btn small primary" data-pgcok="'+esc(x.key)+'">Aprovar</button><button class="btn small ghost" data-pgcno="'+esc(x.key)+'">Recusar</button></span></div>'}).join("")+'</section>'}
+function pgWrite(key,fn,msg,btn){var kk=key.split("|"),pr=(PLANP||[]).filter(function(x){return x._id===kk[0]})[0];if(!pr||!DB){toast("Planejamento indisponível.");return}
+  var cp=JSON.parse(JSON.stringify(pr));delete cp._id;var st=cp.tests&&cp.tests[+kk[1]]&&cp.tests[+kk[1]].steps[+kk[2]];if(!st)return;if(fn(st)===false)return;if(btn)btn.disabled=true;
+  DB.doc("plan_protocolos/"+kk[0]).set(cp).then(function(){try{pr.tests[+kk[1]].steps[+kk[2]]=st}catch(e){}ui.pgCorr=null;render();if(msg)toast(msg)},function(e){if(btn)btn.disabled=false;toast("Não foi possível salvar: "+(e&&e.message||"erro"))})}
 function rProg(){planSub();var d=ui.progDia||today(),wd=["dom","seg","ter","qua","qui","sex","sáb"][new Date(d+"T12:00:00").getDay()],G={};
-  PLANP.forEach(function(p){(p.tests||[]).forEach(function(t,ti){(t.steps||[]).forEach(function(st,si){if(st.date!==d)return;var P=PL_POOLS[st.p]||{l:st.l,s:"def"},k=P.s;G[k]=G[k]||{};var nm=P.l;(G[k][nm]=G[k][nm]||[]).push({key:p._id+"|"+ti+"|"+si,n:String(p.numero)+(p.reteste?"-R"+p.reteste:""),e:p.especie||(p.cultura==="soja"?"Soja":""),m:t.metodo||t.var||"",done:!!st.done,by:st.doneBy||"",at:st.doneAt||""})})})});
+  PLANP.forEach(function(p){(p.tests||[]).forEach(function(t,ti){(t.steps||[]).forEach(function(st,si){if(st.date!==d)return;var P=PL_POOLS[st.p]||{l:st.l,s:"def"},k=P.s;G[k]=G[k]||{};var nm=P.l;(G[k][nm]=G[k][nm]||[]).push({key:p._id+"|"+ti+"|"+si,n:String(p.numero)+(p.reteste?"-R"+p.reteste:""),e:p.especie||(p.cultura==="soja"?"Soja":""),m:t.metodo||t.var||"",done:!!st.done,by:st.doneBy||"",at:st.doneAt||"",corr:st.corr&&st.corr.status==="pendente"?st.corr:null})})})});
   var h='<section class="panel stack"><div class="inline" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="pg-dia" data-n="-1">◀</button><input type="date" data-progdia="1" value="'+d+'" style="max-width:170px"><button class="btn ghost" data-act="pg-dia" data-n="1">▶</button><button class="btn ghost" data-act="pg-dia" data-n="0">Hoje</button><b style="font-size:18px;margin-left:6px">'+wd+' '+fmtDate(d)+'</b></div><p class="note" style="margin:0">Atividades programadas pela RT no Planejamento do LAS. Ao terminar uma atividade, clique em ✔ Concluir: fica registrado seu nome, a data e a hora.</p></section>';
   if(!PLAN_OK)return h+'<p class="note">Carregando programação…</p>';
   var ks=PL_ORDER.filter(function(k){return G[k]});if(!ks.length)return h+'<section class="panel"><p class="note" style="margin:0">Nenhuma atividade programada para este dia.</p></section>';
@@ -1059,9 +1074,10 @@ function rProg(){planSub();var d=ui.progDia||today(),wd=["dom","seg","ter","qua"
   h+='<section class="panel stack"><div class="inline" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Resumo do dia</h2><span style="font-weight:700;color:'+(TD===TT?GRN[2]:RED[2])+'">'+TD+' de '+TT+' concluída(s)'+(TT-TD?' · '+(TT-TD)+' pendente(s)':' · tudo concluído ✔')+'</span></div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">'+RES.map(function(r){var ok=r.nd===r.tot,C=ok?GRN:RED,pc=r.tot?Math.round(r.nd/r.tot*100):0;
       return'<button data-pgsala="'+esc(r.k)+'" style="text-align:left;cursor:pointer;background:'+C[0]+';border:1px solid '+C[1]+';border-left:6px solid '+C[2]+';border-radius:12px;padding:10px 12px"><div style="font-weight:700;color:#0f172a">'+esc(PL_SALAS[r.k]||r.k)+'</div><div style="font-size:22px;font-weight:800;color:'+C[2]+';margin:2px 0">'+r.nd+'<span style="font-size:14px;font-weight:600;color:#475569"> / '+r.tot+'</span></div><div style="height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden"><div style="height:100%;width:'+pc+'%;background:'+GRN[2]+'"></div></div><div style="font-size:12px;margin-top:4px;color:'+C[2]+';font-weight:600">'+(ok?'Tudo concluído':(r.tot-r.nd)+' pendente(s)')+'</div></button>'}).join("")+'</div></section>';
+  h+=pgCorrPend();
   return h+ks.map(function(k){var A=G[k],tot=0,ndt=0;Object.keys(A).forEach(function(a){tot+=A[a].length;ndt+=A[a].filter(function(x){return x.done}).length});var pend=tot-ndt;
     return'<section class="panel stack" id="pgsala-'+esc(k)+'"><div class="inline" style="justify-content:space-between"><h2 style="margin:0">'+esc(PL_SALAS[k]||k)+'</h2><span class="badge" style="background:'+(pend?RED[0]:GRN[0])+';color:'+(pend?RED[2]:GRN[2])+';border:1px solid '+(pend?RED[1]:GRN[1])+'">'+(pend?pend+' pendente(s) · '+ndt+' de '+tot:'Tudo concluído · '+tot)+'</span></div>'+Object.keys(A).map(function(a){var L=A[a],nd=L.filter(function(x){return x.done}).length;
-      return'<div><div style="font-weight:600;margin:4px 0 6px">'+esc(a)+' <span class="note" style="margin:0">'+nd+' de '+L.length+' concluída(s)</span></div><div class="stack" style="gap:6px">'+L.map(function(x){var uu=user(),pode=uu&&(uu.papel==="RT"||uu.nome===x.by),C=x.done?GRN:RED;return'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid '+C[1]+';border-left:6px solid '+C[2]+';background:'+C[0]+';border-radius:10px;padding:8px 12px"><span><b class="mono" style="font-size:15px;color:'+C[2]+(x.done?';text-decoration:line-through':'')+'">'+esc(x.n)+'</b> '+(x.e||x.m?'<span class="note">'+esc([x.e,x.m].filter(Boolean).join(" · "))+'</span>':'')+(x.done?'':' <span style="font-size:11px;font-weight:700;color:'+RED[2]+';margin-left:6px">PENDENTE</span>')+'</span>'+(x.done?'<span style="display:flex;align-items:center;gap:8px"><span style="color:'+GRN[2]+';font-weight:600">✔ '+esc(x.by||"Concluído")+(x.at?' · '+fmtDT(x.at):'')+'</span>'+(pode?'<button class="btn small ghost" data-pgbaixa="'+esc(x.key)+'" data-v="0">Desfazer</button>':'')+'</span>':'<button class="btn small primary" data-pgbaixa="'+esc(x.key)+'" data-v="1">✔ Concluir</button>')+'</div>'}).join("")+'</div></div>'}).join("")+'</section>'}).join("")}
+      return'<div><div style="font-weight:600;margin:4px 0 6px">'+esc(a)+' <span class="note" style="margin:0">'+nd+' de '+L.length+' concluída(s)</span></div><div class="stack" style="gap:6px">'+L.map(function(x){var uu=user(),pode=uu&&(uu.rt||uu.nome===x.by),C=x.done?GRN:RED;return'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid '+C[1]+';border-left:6px solid '+C[2]+';background:'+C[0]+';border-radius:10px;padding:8px 12px"><span><b class="mono" style="font-size:15px;color:'+C[2]+(x.done?';text-decoration:line-through':'')+'">'+esc(x.n)+'</b> '+(x.e||x.m?'<span class="note">'+esc([x.e,x.m].filter(Boolean).join(" · "))+'</span>':'')+(x.done?'':' <span style="font-size:11px;font-weight:700;color:'+RED[2]+';margin-left:6px">PENDENTE</span>')+'</span>'+(x.done?'<span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:'+GRN[2]+';font-weight:600">✔ '+esc(x.by||"Concluído")+(x.at?' · '+fmtDT(x.at):'')+'</span>'+(x.corr?'':'<button class="btn small ghost" data-pgcorr="'+esc(x.key)+'">✏️ '+(uu&&uu.rt?'Alterar':'Corrigir')+'</button>')+(uu&&uu.rt&&!x.corr?'<button class="btn small ghost" data-pgbaixa="'+esc(x.key)+'" data-v="0">Desfazer</button>':'')+'</span>':'<button class="btn small primary" data-pgbaixa="'+esc(x.key)+'" data-v="1">✔ Concluir</button>')+'</div>'+pgCorrBox(x,uu)}).join("")+'</div></div>'}).join("")+'</section>'}).join("")}
 window.__pnGet=function(k){var d=isoKVdump(true);return d[k]||null};
 window.__pnSet=function(k,v){isoKVset(k,String(v))};
 window.__pnUser=function(){var u=user();return u?u.nome:""};
@@ -2531,11 +2547,17 @@ root.addEventListener("click",function(ev){
   if(t.dataset.cgopen){ui.cargaId=t.dataset.cgopen;render();window.scrollTo(0,0);return}
   if(t.dataset.act==="cg-voltar"){ui.cargaId=null;render();return}
   if(t.dataset.act==="cg-salvar"){var cs=(store.cargas||[]).filter(function(x){return x.id===ui.cargaId})[0];if(!cs)return;var ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.cgv&&cgEditavel(cs,ae.dataset.cgv))cs[ae.dataset.cgv]=ae.value;cs.dadosOk=true;cgLog(cs,"Dados da carga salvos");save();render();toast("Dados da carga salvos.");return}
+  if(t.dataset.pgcorr){ui.pgCorr=t.dataset.pgcorr;render();return}
+  if(t.dataset.pgccan){ui.pgCorr=null;render();return}
+  if(t.dataset.pgcsend){var u5=user(),para=val("pgc-para"),mot=val("pgc-mot").trim();if(!para){toast("Escolha quem realmente fez (ou “não foi feito”).");return}if(mot.length<5){toast("Escreva o motivo.");return}
+    var rt5=u5&&u5.rt;pgWrite(t.dataset.pgcsend,function(st){var c={tipo:para==="__nao"?"desfazer":"trocar",para:para==="__nao"?"":para,motivo:mot,por:u5?u5.nome:"",em:nowISO(),de:st.doneBy||""};
+      if(rt5){c.status="aprovada";c.aprovadoPor=u5.nome;c.aprovadoEm=nowISO();(st.corrHist=st.corrHist||[]).push(c);if(c.tipo==="desfazer"){st.done=false;st.doneAt=null;st.doneBy=null}else st.doneBy=c.para;delete st.corr}else{c.status="pendente";st.corr=c}},rt5?"Baixa alterada.":"Correção enviada para a RT aprovar.",t);return}
+  if(t.dataset.pgcok||t.dataset.pgcno){var u6=user();if(!u6||!u6.rt)return;var okk=!!t.dataset.pgcok;pgWrite(t.dataset.pgcok||t.dataset.pgcno,function(st){var c=st.corr;if(!c)return false;c.status=okk?"aprovada":"recusada";c.aprovadoPor=u6.nome;c.aprovadoEm=nowISO();(st.corrHist=st.corrHist||[]).push(c);delete st.corr;if(okk){if(c.tipo==="desfazer"){st.done=false;st.doneAt=null;st.doneBy=null}else st.doneBy=c.para}},okk?"Correção aprovada.":"Correção recusada.",t);return}
   if(t.dataset.pgbaixa){var kk=t.dataset.pgbaixa.split("|"),pr=(PLANP||[]).filter(function(x){return x._id===kk[0]})[0],uu=user();if(!pr||!DB){toast("Planejamento indisponível.");return}
     var cp=JSON.parse(JSON.stringify(pr));delete cp._id;var st=cp.tests&&cp.tests[+kk[1]]&&cp.tests[+kk[1]].steps[+kk[2]];if(!st)return;var on=t.dataset.v==="1";
-    if(!on&&!(uu&&(uu.papel==="RT"||uu.nome===st.doneBy))){toast("Só quem concluiu ou a RT pode desfazer.");return}
+    if(!on&&!(uu&&uu.rt)){toast("Para corrigir, use ✏️ Corrigir: a RT aprova.");return}
     st.done=on;st.doneAt=on?nowISO():null;st.doneBy=on?(uu?uu.nome:""):null;t.disabled=true;
-    DB.doc("plan_protocolos/"+kk[0]).set(cp).then(function(){toast(on?"Concluído: "+(uu?uu.nome:""):"Baixa desfeita.")},function(e){t.disabled=false;toast("Não foi possível salvar: "+(e&&e.message||"erro"))});return}
+    DB.doc("plan_protocolos/"+kk[0]).set(cp).then(function(){try{var ls=pr.tests[+kk[1]].steps[+kk[2]];ls.done=st.done;ls.doneAt=st.doneAt;ls.doneBy=st.doneBy}catch(e){}render();toast(on?"Concluído: "+(uu?uu.nome:""):"Baixa desfeita.")},function(e){t.disabled=false;toast("Não foi possível salvar: "+(e&&e.message||"erro"))});return}
   if(t.dataset.act==="pg-dia"){var nn=+t.dataset.n;ui.progDia=nn?addDia(ui.progDia||today(),nn):today();render();return}
   if(t.dataset.act==="cg-editar"){var ce2=(store.cargas||[]).filter(function(x){return x.id===ui.cargaId})[0];if(!ce2)return;ce2.dadosOk=false;cgLog(ce2,"Dados da carga reabertos para edição");save();render();var f1=document.getElementById("cgv-"+CG[ce2.tipo||"soja"].ident[0][0]);if(f1)f1.focus();return}
   if(t.dataset.act&&t.dataset.act.indexOf("iso-")===0){isoAct(t.dataset.act,t);return}
