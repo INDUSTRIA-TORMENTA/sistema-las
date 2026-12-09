@@ -408,7 +408,9 @@ function unitsOf(){var u={};
     E.recusas.forEach(function(r){u["rec_"+k+"/"+r.id]=r});
     E.areceber.forEach(function(t){var rc={};Object.keys(E.receb||{}).forEach(function(key){if(key.indexOf(t.id+":")===0)rc[key]=E.receb[key]});var o={};for(var f in t)o[f]=t[f];o.receb=rc;u["arec_"+k+"/"+t.id]=o})});
   return u}
-function save(){if(!READY||!DB)return;clearTimeout(flushT);flushT=setTimeout(flush,500)}
+function cgEtqSnap(c){try{return etqParams(c).map(function(x){var af=String(x.af||""),u=/kg\/hl/i.test(af)?"kg/hl":/%/.test(af)?"%":/g\b/.test(af)?"g":"un",v=parseFloat(af.replace(/\./g,"").replace(",",".").replace(/[^0-9.\-]/g,""));return{indicador:x.n,valor:isNaN(v)?null:v,unidade:u}})}catch(e){return null}}
+function cgEtqSync(){(store.cargas||[]).forEach(function(c){if(!c.liberadaEm||c.origem==="planilha"){if(c.etqClass)delete c.etqClass;return}var S=cgEtqSnap(c);if(S&&JSON.stringify(S)!==JSON.stringify(c.etqClass||null))c.etqClass=S})}
+function save(){if(!READY||!DB)return;try{var LA=window.__LAS_AUTH;if(!LA||LA.papel==="rt"||LA.papel==="analista")cgEtqSync()}catch(e){}clearTimeout(flushT);flushT=setTimeout(flush,500)}
 function flush(){var cur=unitsOf();
   Object.keys(cur).forEach(function(path){if(path.indexOf("cad/")===0&&!(cur[path].especies||[]).length)return;var j=JSON.stringify(cur[path]);if(j!==SYNC[path])writeDoc(path,j)});
   Object.keys(SYNC).forEach(function(path){if(!cur[path]&&path.indexOf("cad/")!==0&&SYNC[path]!==null)delDoc(path)})}
@@ -469,7 +471,8 @@ function guardaUI(){try{var o={};UIK.forEach(function(k){o[k]=ui[k]});sessionSto
 
 function lasEnvOk(){try{return sessionStorage.getItem("las_env_ok")==="1"}catch(e){return!!window.__lasEnvOk}}
 function lasEnvSet(){try{sessionStorage.setItem("las_env_ok","1")}catch(e){}window.__lasEnvOk=true}
-function lasAutoLogin(){var A=window.__LAS_AUTH;if(!A||!READY||me()||A.papel==="diretor"||A.papel==="pcp")return;var em=String(A.email||"").toLowerCase(),uu=store.usuarios.filter(function(x){return String(x.email).toLowerCase()===em})[0],mud=false;
+function lasAutoLogin(){var A=window.__LAS_AUTH;if(!A||!READY||me()||A.papel==="diretor"||A.papel==="pcp")return;var em=String(A.email||"").toLowerCase(),dup=store.usuarios.filter(function(x){return String(x.email).toLowerCase()===em}).sort(function(a,b){return(a.criadaEm||"")<(b.criadaEm||"")?-1:1}),uu=dup[0],mud=false;
+  if(dup.length>1){var keep=uu.id;store.usuarios=store.usuarios.filter(function(x){return String(x.email).toLowerCase()!==em||x.id===keep});mud=true}
   if(!uu){uu={id:uid(),nome:A.nome||em,email:em,senha:"",papel:A.papel==="rt"?"RT":"AN",status:"ativo",criadaEm:nowISO()};store.usuarios.push(uu);mud=true}
   if(uu.status!=="ativo"){uu.status="ativo";mud=true}if(A.papel==="rt"&&uu.papel!=="RT"){uu.papel="RT";mud=true}if(A.papel==="analista"&&uu.papel==="RT"){uu.papel="AN";mud=true}
   var env=(sess&&sess.env)||"cred";sess={userId:uu.id,env:env};saveSess();if(mud)save()}
@@ -1039,13 +1042,13 @@ var PL_POOLS={
 function planSub(){if(!DB||planSub.on)return;planSub.on=true;try{DB.collection("plan_protocolos").onSnapshot(function(qs){PLANP=qs.docs.map(function(d){var o=d.data();o._id=d.id;return o});PLAN_OK=true;if(ui.tab==="aprog")render()},function(){})}catch(e){}}
 function addDia(d,n){var x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
 function rProg(){planSub();var d=ui.progDia||today(),wd=["dom","seg","ter","qua","qui","sex","sáb"][new Date(d+"T12:00:00").getDay()],G={};
-  PLANP.forEach(function(p){(p.tests||[]).forEach(function(t){(t.steps||[]).forEach(function(st){if(st.date!==d)return;var P=PL_POOLS[st.p]||{l:st.l,s:"def"},k=P.s;G[k]=G[k]||{};var nm=P.l;(G[k][nm]=G[k][nm]||[]).push({n:String(p.numero)+(p.reteste?"-R"+p.reteste:""),e:p.especie||(p.cultura==="soja"?"Soja":""),m:t.metodo||t.var||"",done:!!st.done})})})});
-  var h='<section class="panel stack"><div class="inline" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="pg-dia" data-n="-1">◀</button><input type="date" data-progdia="1" value="'+d+'" style="max-width:170px"><button class="btn ghost" data-act="pg-dia" data-n="1">▶</button><button class="btn ghost" data-act="pg-dia" data-n="0">Hoje</button><b style="font-size:18px;margin-left:6px">'+wd+' '+fmtDate(d)+'</b></div><p class="note" style="margin:0">Atividades programadas pela RT no Planejamento do LAS. Só visualização.</p></section>';
+  PLANP.forEach(function(p){(p.tests||[]).forEach(function(t,ti){(t.steps||[]).forEach(function(st,si){if(st.date!==d)return;var P=PL_POOLS[st.p]||{l:st.l,s:"def"},k=P.s;G[k]=G[k]||{};var nm=P.l;(G[k][nm]=G[k][nm]||[]).push({key:p._id+"|"+ti+"|"+si,n:String(p.numero)+(p.reteste?"-R"+p.reteste:""),e:p.especie||(p.cultura==="soja"?"Soja":""),m:t.metodo||t.var||"",done:!!st.done,by:st.doneBy||"",at:st.doneAt||""})})})});
+  var h='<section class="panel stack"><div class="inline" style="gap:8px;flex-wrap:wrap"><button class="btn ghost" data-act="pg-dia" data-n="-1">◀</button><input type="date" data-progdia="1" value="'+d+'" style="max-width:170px"><button class="btn ghost" data-act="pg-dia" data-n="1">▶</button><button class="btn ghost" data-act="pg-dia" data-n="0">Hoje</button><b style="font-size:18px;margin-left:6px">'+wd+' '+fmtDate(d)+'</b></div><p class="note" style="margin:0">Atividades programadas pela RT no Planejamento do LAS. Ao terminar uma atividade, clique em ✔ Concluir: fica registrado seu nome, a data e a hora.</p></section>';
   if(!PLAN_OK)return h+'<p class="note">Carregando programação…</p>';
   var ks=PL_ORDER.filter(function(k){return G[k]});if(!ks.length)return h+'<section class="panel"><p class="note" style="margin:0">Nenhuma atividade programada para este dia.</p></section>';
   return h+ks.map(function(k){var A=G[k],tot=0;Object.keys(A).forEach(function(a){tot+=A[a].length});
     return'<section class="panel stack"><div class="inline" style="justify-content:space-between"><h2 style="margin:0">'+esc(PL_SALAS[k]||k)+'</h2><span class="badge">'+tot+' planejado(s)</span></div>'+Object.keys(A).map(function(a){var L=A[a],nd=L.filter(function(x){return x.done}).length;
-      return'<div><div style="font-weight:600;margin:4px 0 6px">'+esc(a)+' <span class="note" style="margin:0">'+L.length+(nd?' · '+nd+' feito(s)':'')+'</span></div><div class="inline" style="gap:6px;flex-wrap:wrap">'+L.map(function(x){return'<span class="chipp'+(x.done?' ok':'')+'"><b class="mono">'+esc(x.n)+'</b>'+(x.e||x.m?'<small>'+esc([x.e,x.m].filter(Boolean).join(" · "))+'</small>':'')+'</span>'}).join("")+'</div></div>'}).join("")+'</section>'}).join("")}
+      return'<div><div style="font-weight:600;margin:4px 0 6px">'+esc(a)+' <span class="note" style="margin:0">'+L.length+(nd?' · '+nd+' feito(s)':'')+'</span></div><div class="stack" style="gap:6px">'+L.map(function(x){var uu=user(),pode=uu&&(uu.papel==="RT"||uu.nome===x.by);return'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid '+(x.done?'#86efac':'#e2e8f0')+';background:'+(x.done?'#f0fdf4':'#fff')+';border-radius:10px;padding:8px 12px"><span><b class="mono" style="font-size:15px'+(x.done?';text-decoration:line-through':'')+'">'+esc(x.n)+'</b> '+(x.e||x.m?'<span class="note">'+esc([x.e,x.m].filter(Boolean).join(" · "))+'</span>':'')+'</span>'+(x.done?'<span style="display:flex;align-items:center;gap:8px"><span style="color:#166534;font-weight:600">✔ '+esc(x.by||"Concluído")+(x.at?' · '+fmtDT(x.at):'')+'</span>'+(pode?'<button class="btn small ghost" data-pgbaixa="'+esc(x.key)+'" data-v="0">Desfazer</button>':'')+'</span>':'<button class="btn small primary" data-pgbaixa="'+esc(x.key)+'" data-v="1">✔ Concluir</button>')+'</div>'}).join("")+'</div></div>'}).join("")+'</section>'}).join("")}
 window.__pnGet=function(k){var d=isoKVdump(true);return d[k]||null};
 window.__pnSet=function(k,v){isoKVset(k,String(v))};
 window.__pnUser=function(){var u=user();return u?u.nome:""};
@@ -2514,6 +2517,11 @@ root.addEventListener("click",function(ev){
   if(t.dataset.cgopen){ui.cargaId=t.dataset.cgopen;render();window.scrollTo(0,0);return}
   if(t.dataset.act==="cg-voltar"){ui.cargaId=null;render();return}
   if(t.dataset.act==="cg-salvar"){var cs=(store.cargas||[]).filter(function(x){return x.id===ui.cargaId})[0];if(!cs)return;var ae=document.activeElement;if(ae&&ae.dataset&&ae.dataset.cgv&&cgEditavel(cs,ae.dataset.cgv))cs[ae.dataset.cgv]=ae.value;cs.dadosOk=true;cgLog(cs,"Dados da carga salvos");save();render();toast("Dados da carga salvos.");return}
+  if(t.dataset.pgbaixa){var kk=t.dataset.pgbaixa.split("|"),pr=(PLANP||[]).filter(function(x){return x._id===kk[0]})[0],uu=user();if(!pr||!DB){toast("Planejamento indisponível.");return}
+    var cp=JSON.parse(JSON.stringify(pr));delete cp._id;var st=cp.tests&&cp.tests[+kk[1]]&&cp.tests[+kk[1]].steps[+kk[2]];if(!st)return;var on=t.dataset.v==="1";
+    if(!on&&!(uu&&(uu.papel==="RT"||uu.nome===st.doneBy))){toast("Só quem concluiu ou a RT pode desfazer.");return}
+    st.done=on;st.doneAt=on?nowISO():null;st.doneBy=on?(uu?uu.nome:""):null;t.disabled=true;
+    DB.doc("plan_protocolos/"+kk[0]).set(cp).then(function(){toast(on?"Concluído: "+(uu?uu.nome:""):"Baixa desfeita.")},function(e){t.disabled=false;toast("Não foi possível salvar: "+(e&&e.message||"erro"))});return}
   if(t.dataset.act==="pg-dia"){var nn=+t.dataset.n;ui.progDia=nn?addDia(ui.progDia||today(),nn):today();render();return}
   if(t.dataset.act==="cg-editar"){var ce2=(store.cargas||[]).filter(function(x){return x.id===ui.cargaId})[0];if(!ce2)return;ce2.dadosOk=false;cgLog(ce2,"Dados da carga reabertos para edição");save();render();var f1=document.getElementById("cgv-"+CG[ce2.tipo||"soja"].ident[0][0]);if(f1)f1.focus();return}
   if(t.dataset.act&&t.dataset.act.indexOf("iso-")===0){isoAct(t.dataset.act,t);return}

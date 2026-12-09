@@ -205,7 +205,7 @@ tr:last-child td{border-bottom:0}
 .qd th{background:#fff;font-size:10px;font-weight:bold}
 .qd td.n{width:18px;text-align:center;color:#555}
 .qd td.p{font-weight:bold;font-family:"Courier New",monospace;font-size:12px;white-space:nowrap}
-.qd td.ok{width:38px}
+.qd td.ok{width:84px;font-size:9px;white-space:nowrap}
 .qd .det{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:9.5px;color:#333}
 .qd td.an{width:30%}
 .qd .late{color:#a33;font-size:10.5px;font-weight:normal}
@@ -447,7 +447,7 @@ const SETS={
 };
 const VIG_M=[["24a","24h água"],["24s","24h salino"],["48a","48h água"]];
 const tLabel=t=>TEST_LABEL(t.key)+(t.metodo?" "+t.metodo:"")+(t.var?" "+t.var:"");
-const QCSS='.qd{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}.qd .qpage{padding:14px 16px;border-bottom:2px dashed #bbb}.qd .qpage:last-child{border-bottom:0}.qd .qh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid #111;padding-bottom:3px;margin-bottom:8px}.qd .qh b{font-size:16px;letter-spacing:.02em;text-transform:uppercase}.qd .qh span{font-size:13px}.qd .qblocks{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.qd .qb{flex:1 1 210px;min-width:210px}.qd .qb h4{margin:0;padding:2px 4px;font-size:12px;text-transform:uppercase;background:#fff;color:#111;letter-spacing:.03em;border:1px solid #555;border-bottom:2px solid #111}.qd table{border-collapse:collapse;width:100%}.qd td,.qd th{border:1px solid #777;padding:1px 4px;font-size:11px;text-align:left;height:15px;line-height:1.2;background:#fff;color:#111}.qd th{background:#fff;font-size:10px;font-weight:bold}.qd td.n{width:18px;text-align:center;color:#555}.qd td.p{font-weight:bold;font-family:"Courier New",monospace;font-size:12px;white-space:nowrap}.qd td.ok{width:38px}.qd .det{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:9.5px;color:#333}.qd td.an{width:30%}.qd .late{color:#a33;font-size:10.5px;font-weight:normal}.qd .qempty{font-size:13px;color:#666;padding:10px 0}';
+const QCSS='.qd{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}.qd .qpage{padding:14px 16px;border-bottom:2px dashed #bbb}.qd .qpage:last-child{border-bottom:0}.qd .qh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid #111;padding-bottom:3px;margin-bottom:8px}.qd .qh b{font-size:16px;letter-spacing:.02em;text-transform:uppercase}.qd .qh span{font-size:13px}.qd .qblocks{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.qd .qb{flex:1 1 210px;min-width:210px}.qd .qb h4{margin:0;padding:2px 4px;font-size:12px;text-transform:uppercase;background:#fff;color:#111;letter-spacing:.03em;border:1px solid #555;border-bottom:2px solid #111}.qd table{border-collapse:collapse;width:100%}.qd td,.qd th{border:1px solid #777;padding:1px 4px;font-size:11px;text-align:left;height:15px;line-height:1.2;background:#fff;color:#111}.qd th{background:#fff;font-size:10px;font-weight:bold}.qd td.n{width:18px;text-align:center;color:#555}.qd td.p{font-weight:bold;font-family:"Courier New",monospace;font-size:12px;white-space:nowrap}.qd td.ok{width:84px;font-size:9px;white-space:nowrap}.qd .det{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:9.5px;color:#333}.qd td.an{width:30%}.qd .late{color:#a33;font-size:10.5px;font-weight:normal}.qd .qempty{font-size:13px;color:#666;padding:10px 0}';
 const TEST_LABEL=k=>k==="germ_inv"||k==="bas_germ_inv"?"Germinação":(FIXED[k]?FIXED[k].l:k);
 
 const DEFAULT_CFG={
@@ -635,7 +635,7 @@ function shiftStep(p,ti,si,dir){const t=p.tests[ti];const rest=t.steps.slice(si)
   moveSteps(t.steps,si,delta);return delta}
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-toggle]");
-  if(t){const [id,ti,si]=t.dataset.toggle.split("|");const p=protos.get(id);if(!p)return;const s=p.tests[+ti].steps[+si];s.done=!s.done;s.doneAt=s.done?new Date().toISOString():null;saveProto(id);render();return}
+  if(t){const [id,ti,si]=t.dataset.toggle.split("|");const p=protos.get(id);if(!p)return;const s=p.tests[+ti].steps[+si];s.done=!s.done;s.doneAt=s.done?new Date().toISOString():null;try{s.doneBy=s.done?(parent.__pnUser&&parent.__pnUser()||null):null}catch(e){s.doneBy=null}saveProto(id);render();return}
   const ec=e.target.closest("[data-editc]");if(ec){openEdit(ec.dataset.editc);return}
   const d=e.target.closest("[data-delay]")||e.target.closest("[data-adv]");
   if(d){const dir=d.dataset.adv?-1:1;const [id,ti,si]=(d.dataset.delay||d.dataset.adv).split("|");const p=protos.get(id);if(!p)return;
@@ -677,7 +677,7 @@ function quadroHTML(d,salaSel,withLate){
       const tOrd=x=>(x.i.p.cultura==="inverno"?"2":"1")+(x.i.t.key.startsWith("vig")?"b":"a");
       arr.sort((a,b)=>(a.isLate-b.isLate)||(merge?tOrd(a).localeCompare(tOrd(b)):0)||sortNum(protoLabel(a.i.p),protoLabel(b.i.p)));
       h+='<div class="qb"><h4>'+esc(k)+' ('+arr.length+')</h4><table><tr><th>Nº</th><th>Protocolo</th><th>Analista</th><th>Status</th></tr>';
-      arr.forEach((x,n)=>{const dt=(merge?TEST_LABEL(x.i.t.key)+" · ":"")+detOf(x.i);h+='<tr><td class="n">'+(n+1)+'</td><td class="p">'+esc(protoLabel(x.i.p))+(dt?' <span class="det">'+esc(dt)+'</span>':'')+(x.isLate?' <span class="late">atrasado de '+br(x.i.s.date)+'</span>':'')+'</td><td class="an"></td><td class="ok">'+(x.i.s.done?'✓':'')+'</td></tr>'});
+      arr.forEach((x,n)=>{const dt=(merge?TEST_LABEL(x.i.t.key)+" · ":"")+detOf(x.i);h+='<tr><td class="n">'+(n+1)+'</td><td class="p">'+esc(protoLabel(x.i.p))+(dt?' <span class="det">'+esc(dt)+'</span>':'')+(x.isLate?' <span class="late">atrasado de '+br(x.i.s.date)+'</span>':'')+'</td><td class="an">'+esc(x.i.s.done&&x.i.s.doneBy?x.i.s.doneBy:'')+'</td><td class="ok">'+(x.i.s.done?'✓'+(x.i.s.doneAt?' <span class="det">'+new Date(x.i.s.doneAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>':''):'')+'</td></tr>'});
       for(let n=arr.length;n<arr.length+2;n++)h+='<tr><td class="n">'+(n+1)+'</td><td class="p"></td><td class="an"></td><td class="ok"></td></tr>';
       h+='</table></div>';
     }
