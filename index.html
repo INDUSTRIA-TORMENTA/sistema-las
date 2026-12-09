@@ -705,7 +705,7 @@ function cgSitCom(c){if(!c.concluidaEm)return"";var f1=cgFora(c,"",false);if(!f1
 function cgBadge(c){var st=cgStatus(c),fo=cgFora(c),C=CG[c.tipo||"soja"],h;
   if(!C.timer){var s=cgSitCom(c);h=!c.concluidaEm?'<span class="badge b-warn">EM CLASSIFICAÇÃO</span>':/^Aprovada/.test(s)?'<span class="badge b-c">'+esc(s.toUpperCase())+'</span>':'<span class="badge" style="background:var(--bad-soft);color:var(--bad)">'+esc(s.toUpperCase())+'</span>';return h}
   h=st==="liberada"?(cgNF(c)&&!c.finalizadaEm?'<span class="badge b-c">LIBERADA</span> <span class="badge b-warn">DEMAIS PARÂMETROS EM ANDAMENTO</span>':'<span class="badge b-c">LIBERADA</span>'):st==="finalizada"?'<span class="badge b-warn">FINALIZADA · AGUARDA PCP</span>':st==="classificando"?'<span class="badge b-warn">EM CLASSIFICAÇÃO</span>':'<span class="badge">AGUARDANDO AMOSTRA</span>';
-  return h+(fo.length?' <span class="badge" style="background:var(--bad-soft);color:var(--bad)">FORA DO PADRÃO</span>':'')}
+  return h+(c.origem==="planilha"?' <span class="badge" title="Classificada na planilha, importada para o sistema">PLANILHA</span>':'')+(fo.length?' <span class="badge" style="background:var(--bad-soft);color:var(--bad)">FORA DO PADRÃO</span>':'')}
 function cgTimer(c){if(!c.inicio)return"—";var fe=c.finalizadaEm||(!cgNF(c)&&c.liberadaEm);if(fe){var m=cgMin(c.inicio,fe);return'<span class="mono" style="'+(m>CG_TMAX?'color:var(--bad);font-weight:700':'')+'">'+cgDur(m)+'</span>'}return'<span class="mono" data-tmr="'+esc(c.inicio)+'">'+cgDur(cgMin(c.inicio))+'</span>'}
 var PROC_PAD=[
  ["1","Chegada do caminhão","LAS / ADM",["Pedir ao motorista: <b>autorização de colheita</b>, <b>NF do produtor</b> e <b>CT-e</b>.","Sem agendamento no YMS (fim de semana): <b>YMS → Cargas → Marcar descarga → Grão do campo</b> → dia e horário → produtor, o que vem, placa e motorista → <b>Marcar descarga</b>."],["Placa, motorista e produtor <b>iguais</b> no YMS e no Agrotis.","Sempre <b>Grão do campo</b> (aparece como “Destinado a semente”)."],["01-menu","02-marcar","03-marcar2","04-patio"]],
@@ -728,6 +728,7 @@ function rProcPad(){var cor=function(w){return w==="Produção"?["#f1f5f9","#475
       (s[5].length?'<details style="margin-top:12px"><summary style="cursor:pointer;color:'+c[2]+';font-weight:700">📷 Ver prints ('+s[5].length+')</summary><div class="stack" style="margin-top:10px">'+s[5].map(function(f){return'<a href="'+f+'.png" target="_blank" rel="noopener"><img src="'+f+'.png" loading="lazy" alt="" style="max-width:100%;border:1px solid #e2e8f0;border-radius:8px"></a>'}).join("")+'</div></details>':'')+'</div></section>'});
   return h+'</div>'}
 /* ===== Testes Carga: TZ por campo/dia + DOSN importada do Agrotis ===== */
+var TZ_INICIO="2026-11-30";
 function tzNorm(v){return String(v||"").trim().toUpperCase().replace(/\s+/g," ")}
 function tkNorm(v){return String(v||"").replace(/\D/g,"").replace(/^0+/,"")}
 function tzDe(c){var k=tzNorm(c.campo);if(!k||!c.data)return null;return(store.cgtz||[]).filter(function(t){return tzNorm(t.campo)===k&&t.data===c.data})[0]||null}
@@ -735,13 +736,13 @@ function dosnDe(c){var k=tkNorm(c.ticket);if(!k)return null;return(store.cgdosn|
 function dosnTxt(q,id){q=q===""||q==null?"":String(q);return(q===""||q==="0")&&!id?"0":esc(q)+(id?' <span class="note">'+esc(id)+'</span>':"")}
 function cgTestesPainel(c){if(!CG[c.tipo||"soja"].timer||c.tipo!=="inv")return"";var t=tzDe(c),d=dosnDe(c);
   return'<section class="panel stack" style="margin-top:12px"><h2 style="margin:0">🧪 Testes da carga</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">'+
-   '<div class="rule" style="border-color:#2563eb;background:#eff6ff"><b>Tetrazólio (campo '+esc(c.campo||"—")+' · '+(c.data?fmtDate(c.data):"—")+')</b><span>'+(t?'LAS Tormenta: <b>'+(t.viab?esc(t.viab)+'%':'—')+'</b> · LAS Prime: <b>'+(t.viabPrime?esc(t.viabPrime)+'%':'aguardando')+'</b>':'Ainda não lançado.')+'</span></div>'+
+   '<div class="rule" style="border-color:#2563eb;background:#eff6ff"><b>Tetrazólio (campo '+esc(c.campo||"—")+' · '+(c.data?fmtDate(c.data):"—")+')</b><span>'+(t?'LAS Tormenta: <b>'+(t.viab?esc(t.viab)+'%':'—')+'</b> · LAS Prime: <b>'+(t.viabPrime?esc(t.viabPrime)+'%':'aguardando')+'</b>':(c.data&&c.data<TZ_INICIO?'Não realizado (o TZ das cargas começou em '+fmtDate(TZ_INICIO)+').':'Ainda não lançado.'))+'</span></div>'+
    '<div class="rule" style="border-color:#7c3aed;background:#f5f3ff"><b>DOSN (Agrotis)</b><span>'+(d?'Protocolo '+esc(d.protocolo)+(d.dataConc?' · concluída em '+esc(d.dataConc):' · <b>em andamento</b>')+' · Obrigatória: '+dosnTxt(d.obrig.q,d.obrig.id)+' · Outras espécies cultivadas: '+dosnTxt(d.outras.q,d.outras.id)+' · Sementes silvestres: '+dosnTxt(d.silv.q,d.silv.id)+' · Nocivas toleradas: '+dosnTxt(d.ntol.q,d.ntol.id)+' · Nocivas proibidas: '+dosnTxt(d.nproib.q,d.nproib.id)+(d.obs?'<br><b>Obs.:</b> '+esc(d.obs):''):'Ainda não importada.')+'</span></div></div></section>'}
 function rTestesCarga(){var u=me(),sub=ui.tcSub||"tz";
   var h='<div class="stack"><div class="panelhead"><h1>🧪 Testes Carga</h1></div><p class="note" style="margin:0">Testes feitos após o recebimento das cargas de inverno: <b>Tetrazólio</b> (um por campo no dia) e <b>DOSN</b> (uma por carga, importada do relatório do Agrotis).</p>'+
     '<div class="inline" style="gap:8px">'+[["tz","Tetrazólio (por campo)"],["dosn","DOSN (Agrotis)"]].map(function(x){return'<button class="btn'+(sub===x[0]?' primary':' ghost')+'" data-tcsub="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
   return h+(sub==="tz"?rTZ(u):rDOSN(u))+'</div>'}
-function rTZ(u){var inv=(store.cargas||[]).filter(function(c){return c.tipo==="inv"&&c.campo&&c.data}),grp={};
+function rTZ(u){var inv=(store.cargas||[]).filter(function(c){return c.tipo==="inv"&&c.campo&&c.data&&c.data>=TZ_INICIO}),grp={};
   inv.forEach(function(c){var k=tzNorm(c.campo)+"|"+c.data;if(!grp[k])grp[k]={campo:c.campo,data:c.data,cultivar:c.cultivar||"",especie:c.especie||"",n:0,tk:[]};grp[k].n++;if(c.ticket)grp[k].tk.push(c.ticket)});
   var pend=Object.keys(grp).map(function(k){return grp[k]}).filter(function(g){return!(store.cgtz||[]).some(function(t){return tzNorm(t.campo)===tzNorm(g.campo)&&t.data===g.data})}).sort(function(a,b){return a.data<b.data?1:-1});
   var F=ui.tzForm||{campo:"",data:today(),viab:"",cultivar:""};
