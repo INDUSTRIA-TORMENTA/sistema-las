@@ -1,0 +1,1342 @@
+<!doctype html><html><head><meta charset=utf8><script>
+(function(){var RT=null;try{RT=window.parent!==window?(window.parent.__claudeRT||window.parent.claude):null}catch(e){}if(!RT)return;
+var pre="plan_",PJ=window.parent.JSON;function cv(d){return PJ.parse(JSON.stringify(d))}
+function wd(r){return{set:function(d,o){return o?r.set(cv(d),cv(o)):r.set(cv(d))},update:function(d){return r.update(cv(d))},delete:function(){return r.delete()},get:function(){return r.get()},onSnapshot:function(a,b){return r.onSnapshot(a,b)},id:r.id}}
+function wc(c){return{doc:function(id){return wd(c.doc(id))},onSnapshot:function(a,b){return c.onSnapshot(a,b)},get:function(){return c.get()},add:function(d){return c.add(cv(d))}}}
+function wrap(db){return{doc:function(p){return wd(db.doc(pre+p))},collection:function(c){return wc(db.collection(pre+c))}}}
+var C={use:function(cap){return RT.use(cap).then(function(x){return cap==="db"&&x?wrap(x):x})}};
+window.__planClaude=C;try{Object.defineProperty(window,"claude",{value:C,configurable:true,writable:true})}catch(e){try{window.claude=C}catch(e2){}}
+document.documentElement.setAttribute("data-theme","light");
+window.__planGo=function(v){var b=document.querySelector('.tab[data-v="'+v+'"]');if(b)b.click()};})();
+</script>
+<style id="tormenta-theme">
+:root,:root[data-theme="light"]{--bg:#eef2f7;--surface:#ffffff;--surface2:#eef2f7;--line:#e2e8f0;--fg:#0f172a;--muted:#64748b;--accent:#2563eb;--accent-fg:#ffffff;--tb1:#0e2a4d;--tb2:#2563eb;--tb3:#eff6ff;--f-display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--f-mono:"Inter",ui-monospace,system-ui,sans-serif;color-scheme:light}
+.brand b{display:none}.top{position:sticky;top:0}.top-in,main{max-width:none}
+</style>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>LAS Planejamento</title>
+
+
+<style>
+/* Layout: bancada de laboratório — barra superior com abas, uma coluna de trabalho; salas codificadas por cor (seca = palha, úmida = azul-água, a definir = cinza). */
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --surface2:#e9ebe6; --line:#d3d7cf; --fg:#1d2320; --muted:#5f6862;
+  --accent:#2f5d4a; --accent-fg:#ffffff;
+  --seca:#a8741a; --seca-bg:#f6ecd9; --umida:#1f6f8b; --umida-bg:#dcedf3; --def:#6b6f73; --def-bg:#e7e8ea; --cant:#4d7a2a; --cant-bg:#e3eed8;
+  --ok:#2e7d4f; --ok-bg:#dcefe3; --warn:#b35c00; --warn-bg:#fbe7cf; --bad:#b3261e; --bad-bg:#f8dcd9;
+  --paper:#ffffff;
+  --tb1:#0b3d6e; --tb2:#1f6fb2; --tb3:#e8f1fb; --tb-on:#ffffff;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root.nodark:not([data-theme="light"]){
+  --tb1:#0f3f73; --tb2:#6fb0ec; --tb3:#16283d; --tb-on:#ffffff;
+  --bg:#141816; --surface:#1c211e; --surface2:#262c28; --line:#343b36; --fg:#e6eae5; --muted:#9aa49d;
+  --accent:#7cc0a0; --accent-fg:#0f1712;
+  --seca:#e0b060; --seca-bg:#3a2f1b; --umida:#6cc0de; --umida-bg:#15313b; --def:#aab0b5; --def-bg:#2b2f33; --cant:#9fce7a; --cant-bg:#1f2e16;
+  --ok:#7fd0a0; --ok-bg:#183826; --warn:#f0a860; --warn-bg:#3d2a14; --bad:#f28b82; --bad-bg:#3e1d1b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --tb1:#0f3f73; --tb2:#6fb0ec; --tb3:#16283d; --tb-on:#ffffff;
+  --bg:#141816; --surface:#1c211e; --surface2:#262c28; --line:#343b36; --fg:#e6eae5; --muted:#9aa49d;
+  --accent:#7cc0a0; --accent-fg:#0f1712;
+  --seca:#e0b060; --seca-bg:#3a2f1b; --umida:#6cc0de; --umida-bg:#15313b; --def:#aab0b5; --def-bg:#2b2f33; --cant:#9fce7a; --cant-bg:#1f2e16;
+  --ok:#7fd0a0; --ok-bg:#183826; --warn:#f0a860; --warn-bg:#3d2a14; --bad:#f28b82; --bad-bg:#3e1d1b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1100px;margin:0 auto;padding:10px 16px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand b{font-family:var(--f-display);font-size:1.25rem;letter-spacing:.02em}
+.brand span{color:var(--muted);font-size:.85rem}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tab{border:0;background:none;padding:8px 12px 10px;font-family:var(--f-display);font-weight:600;font-size:.95rem;letter-spacing:.03em;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:18px 60px}
+.view{display:flex;flex-direction:column;gap:16px}
+h2{font-family:var(--f-display);font-size:1.35rem;margin:0;text-wrap:balance}
+h3{font-family:var(--f-display);font-size:1.05rem;margin:0;letter-spacing:.02em}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:6px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:4px 9px;font-size:.85rem}
+.datebox{display:flex;align-items:center;gap:6px}
+.datebox input{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.daylabel{font-family:var(--f-display);font-size:1.3rem;font-weight:700}
+.notice{padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--fg);border:1px solid var(--warn)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.sala{border-radius:10px;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.sala-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:10px 14px;border-left:6px solid var(--c);background:var(--cbg)}
+.sala-h h3{color:var(--c)}
+.sala[data-s="seca"]{--c:var(--seca);--cbg:var(--seca-bg)}
+.sala[data-s="umida"]{--c:var(--umida);--cbg:var(--umida-bg)}
+.sala[data-s="def"]{--c:var(--def);--cbg:var(--def-bg)}
+.sala[data-s="cant"]{--c:var(--cant);--cbg:var(--cant-bg)}
+.acts{display:flex;flex-direction:column}
+.act{padding:10px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.act-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.act-h b{font-weight:600}
+.pill{font-family:var(--f-mono);font-size:.78rem;padding:2px 7px;border-radius:99px;background:var(--surface2);white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;background:var(--surface);overflow:hidden}
+.chip button{border:0;background:none;cursor:pointer;padding:5px 8px}
+.chip .main{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}
+.chip .main .n{font-family:var(--f-mono);font-weight:600}
+.chip .main .s{font-size:.72rem;color:var(--muted)}
+.chip .aux{border-left:1px solid var(--line);color:var(--muted);font-size:.8rem;padding:0 7px}
+.chip .aux:hover{background:var(--surface2);color:var(--fg)}
+.chip.done{background:var(--ok-bg);border-color:var(--ok)}
+.chip.done .n{text-decoration:line-through;text-decoration-thickness:2px}
+.chip.late{border-color:var(--warn)}
+.tag{font-family:var(--f-mono);font-size:.7rem;font-weight:600;padding:0 4px;border-radius:3px;background:var(--warn-bg);color:var(--warn);margin-left:4px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;background:var(--surface)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);min-width:0}
+label.f input,label.f select,label.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font-size:.95rem;min-width:0;width:100%}
+textarea{resize:vertical}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:7px 14px;cursor:pointer;font-weight:500}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.form{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>*{flex:1 1 180px}
+.check{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;letter-spacing:.02em;background:var(--surface2);white-space:nowrap}
+td.c,th.c{text-align:center}
+tr:last-child td{border-bottom:0}
+.cell{font-family:var(--f-mono);font-variant-numeric:tabular-nums;border-radius:4px;padding:2px 6px;display:inline-block;min-width:44px;text-align:center}
+.cell.ok{background:var(--ok-bg);color:var(--ok)}
+.cell.warn{background:var(--warn-bg);color:var(--warn)}
+.cell.bad{background:var(--bad-bg);color:var(--bad)}
+.cell .cg{display:block;font-size:.68rem;opacity:.85;white-space:nowrap}
+.cbtn{border:1px solid transparent;cursor:pointer;font:inherit;font-family:var(--f-mono)}
+.cbtn:hover{border-color:var(--fg)}
+.cbtn.sel{outline:2px solid var(--accent);outline-offset:1px}
+.cell.z{color:var(--muted)}
+.salarow td{font-family:var(--f-display);font-weight:700;color:var(--c);background:var(--cbg)}
+.salarow[data-s="seca"]{--c:var(--seca);--cbg:var(--seca-bg)}
+.salarow[data-s="umida"]{--c:var(--umida);--cbg:var(--umida-bg)}
+.salarow[data-s="def"]{--c:var(--def);--cbg:var(--def-bg)}
+.salarow[data-s="cant"]{--c:var(--cant);--cbg:var(--cant-bg)}
+/* relatório */
+.rep-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.rep{width:100%;max-width:390px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rep-h{background:var(--accent);color:var(--accent-fg);padding:14px 16px}
+.rep-h .t{font-family:var(--f-display);font-size:1.15rem;font-weight:700;letter-spacing:.02em}
+.rep-h .d{font-size:.9rem;opacity:.9}
+.rep-kpi{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.rep-kpi div{padding:10px;text-align:center}
+.rep-kpi div+div{border-left:1px solid var(--line)}
+.rep-kpi b{display:block;font-family:var(--f-mono);font-size:1.35rem}
+.rep-kpi span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.rep table{font-size:.82rem}
+.rep td,.rep th{padding:5px 10px}
+.realin{width:52px;text-align:center;padding:2px 4px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--fg);font-size:.85rem}
+.realin.man{border-color:var(--accent);font-weight:600}
+.realin.auto{border-color:#86efac;background:#f0fdf4;color:#166534;font-weight:700}
+.justr td{padding:0 10px 6px!important;border-top:0}
+.justin{width:100%;resize:none;overflow:hidden;border:1px dashed var(--warn);border-radius:5px;background:var(--warn-bg);color:var(--fg);font-size:.78rem;padding:4px 6px;line-height:1.3;font-family:var(--f-body)}
+.justin:placeholder-shown{background:var(--surface)}
+.rep-kpi+.rep-kpi{border-top:0}
+.rep-sec{font-family:var(--f-display);font-weight:700;font-size:.85rem;padding:8px 10px 4px;border-top:1px solid var(--line);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.rep-just{margin:0;padding:0 12px 8px 26px;font-size:.8rem;display:flex;flex-direction:column;gap:3px}
+.rep-note{font-size:.78rem;color:var(--muted);padding:6px 12px;border-bottom:1px solid var(--line);text-align:center}
+.plchart{display:flex;justify-content:space-around;align-items:flex-end;gap:16px;padding:14px 16px 4px;border-bottom:1px solid var(--line)}
+.plbar{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
+.plbar b{font-size:1.1rem}
+.plbar i{display:block;width:70%;max-width:90px;border-radius:4px 4px 0 0}
+.plbar i.gv{background:var(--umida)}
+.plbar i.ct{background:var(--cant)}
+.plbar span{font-size:.75rem;color:var(--muted);text-align:center;padding:4px 0 8px;border-top:1px solid var(--line);width:100%}
+.pltot{font-family:var(--f-display);font-weight:700;font-size:1.05rem;text-align:center;padding:10px;letter-spacing:.03em}
+.rep.land{max-width:960px}
+.rep.land .rep-h{background:var(--tb1);color:var(--tb-on);display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rep.land .rep-kpi{grid-template-columns:repeat(3,1fr);background:var(--tb3)}
+.rep.land .rep-kpi b{color:var(--tb1)}
+.rep.land th{background:var(--tb3);color:var(--tb1)}
+.rep.land .rep-sec{color:var(--tb2);border-top:0}
+.rep.land .rep-kpi+.rep-kpi{border-top:1px solid var(--line)}
+.rep.land .plbar i.gv{background:var(--tb1)}
+.rep.land .plbar i.ct{background:var(--tb2)}
+.rep.land .prog i{background:var(--tb2)}
+.rep.land .rep-note{background:var(--tb3)}
+.capg{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--line)}
+.capg div{padding:8px 4px;text-align:center;background:var(--tb3)}
+.capg div+div{border-left:1px solid var(--line)}
+.capg b{display:block;font-family:var(--f-mono);font-size:1.1rem;color:var(--tb1)}
+.capg span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+@media (max-width:640px){.capg{grid-template-columns:repeat(3,1fr)}}
+.rc-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:0}
+.rc-grid>div{min-width:0}
+.rc-grid>div+div{border-left:1px solid var(--line)}
+.rc-bar{height:8px;border-radius:4px;background:var(--tb2);min-width:2px}
+.rc-tot td{font-weight:700;border-top:2px solid var(--tb1)}
+@media (max-width:640px){.rc-grid{grid-template-columns:1fr}.rc-grid>div+div{border-left:0;border-top:1px solid var(--line)}}
+.rep .foot{padding:8px 12px;font-size:.75rem;color:var(--muted);border-top:1px solid var(--line)}
+.prog{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;min-width:40px}
+.prog i{display:block;height:100%;background:var(--ok)}
+.qwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#q-salas{align-self:flex-start}
+.qd{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}
+.qd .qpage{padding:14px 16px;border-bottom:2px dashed #bbb}
+.qd .qpage:last-child{border-bottom:0}
+.qd .qh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid #111;padding-bottom:3px;margin-bottom:8px}
+.qd .qh b{font-size:16px;letter-spacing:.02em;text-transform:uppercase}
+.qd .qh span{font-size:13px}
+.qd .qblocks{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.qd .qb{flex:1 1 210px;min-width:210px}
+.qd .qb h4{margin:0;padding:2px 4px;font-size:12px;text-transform:uppercase;background:#fff;color:#111;letter-spacing:.03em;border:1px solid #555;border-bottom:2px solid #111}
+.qd table{border-collapse:collapse;width:100%}
+.qd td,.qd th{border:1px solid #777;padding:1px 4px;font-size:11px;text-align:left;height:15px;line-height:1.2;background:#fff;color:#111}
+.qd th{background:#fff;font-size:10px;font-weight:bold}
+.qd td.n{width:18px;text-align:center;color:#555}
+.qd td.p{font-weight:bold;font-family:"Courier New",monospace;font-size:12px;white-space:nowrap}
+.qd td.ok{width:84px;font-size:9px;white-space:nowrap}
+.qd .det{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:9.5px;color:#333}
+.qd td.an{width:30%}
+.qd .late{color:#a33;font-size:10.5px;font-weight:normal}
+.qd .qempty{font-size:13px;color:#666;padding:10px 0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:.9rem;z-index:20;max-width:calc(100% - 32px)}
+.se{display:flex;flex-direction:column;gap:4px;min-width:170px}
+.se-r{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.se-in{display:flex;align-items:center;gap:4px}
+.se-wd{width:26px;text-align:right}
+.se input{padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--surface);font-family:var(--f-mono);font-size:.82rem}
+.se-r.nw input{border-color:var(--warn);background:var(--warn-bg)}
+.preview-flag{color:var(--warn);font-weight:600}
+.cfg-sec{display:flex;flex-direction:column;gap:10px}
+.cfg-sec input[type=number]{width:72px;padding:5px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+.cfg-sec td input[type=text]{width:100%;min-width:140px;padding:5px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+.cfg-sec td select{padding:5px 6px;border:1px solid var(--line);border-radius:5px;background:var(--surface)}
+.offs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.offs label{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted)}
+.offs input{width:52px!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><b>LAS · Planejamento</b><span id="status">Planejamento do LAS</span><button class="btn sm" id="bk-imp" style="margin-left:auto">Importar backup do planejamento antigo</button></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-v="dia" aria-selected="true">Dia</button>
+      <button class="tab" role="tab" data-v="entrada" aria-selected="false">Entrada</button>
+      <button class="tab" role="tab" data-v="quadro" aria-selected="false">Quadro</button>
+      <button class="tab" role="tab" data-v="semana" aria-selected="false">Semana</button>
+      <button class="tab" role="tab" data-v="relatorio" aria-selected="false">Relatório</button>
+      <button class="tab" role="tab" data-v="config" aria-selected="false">Configuração</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="warnbox"></div>
+
+  <!-- DIA -->
+  <section class="view" id="v-dia">
+    <div class="bar">
+      <div class="datebox">
+        <button class="btn sm" data-shift="-1" aria-label="Dia anterior">◀</button>
+        <input type="date" id="dia-date">
+        <button class="btn sm" data-shift="1" aria-label="Próximo dia">▶</button>
+        <button class="btn sm" data-today>Hoje</button>
+      </div>
+      <span class="daylabel" id="dia-label"></span>
+      <span class="spacer"></span>
+      <button class="btn sm" id="btn-toquadro">Ver quadro para imprimir</button>
+    </div>
+    <p class="muted small" style="margin:0">Toque no número do protocolo para trocar as datas (dá para aplicar em toda a remessa). <b>−1</b> antecipa e <b>+1</b> adia aquele teste em um dia útil; <b>−1 todos</b> / <b>+1 todos</b> movem a atividade inteira do dia.</p>
+    <div id="dia-body" class="view"></div>
+  </section>
+
+  <!-- ENTRADA -->
+  <section class="view" id="v-entrada" hidden>
+    <div id="e-pend"></div>
+    <div class="grid2">
+      <div class="panel form">
+        <h2 id="e-title">Nova entrada</h2>
+        <div class="notice small" id="e-editing" hidden></div>
+        <div class="row">
+          <label class="f">Data de entrada<input type="date" id="e-date"></label>
+          <label class="f">Planejar a partir de<input type="date" id="e-start"></label>
+          <label class="f">Protocolos<input type="text" id="e-nums" placeholder="1000 - 1010, 1015, 1020"></label>
+        </div>
+        <div class="form">
+          <div class="bar"><span class="small muted" style="min-width:70px">Tipo</span>
+            <div class="seg" id="e-tipo"><button data-v="VQ" aria-pressed="true">Prévia</button><button data-v="BAS" aria-pressed="false">Definitiva</button><button data-v="REV" aria-pressed="false">Revalidação</button><button data-v="RET" aria-pressed="false">Reteste</button></div></div>
+          <div class="bar"><span class="small muted" style="min-width:70px">Cultura</span>
+            <div class="seg" id="e-cult"><button data-v="soja" aria-pressed="true">Soja</button><button data-v="inverno" aria-pressed="false">Inverno/Forrageiras</button></div></div>
+        </div>
+        <div class="row">
+          <label class="f" id="e-esp-wrap" hidden>Espécie<select id="e-esp"></select></label>
+          <label class="f" id="e-ret-wrap" hidden>Teste do reteste<select id="e-ret"></select></label>
+        </div>
+        <div class="bar" id="e-tests-wrap"><span class="small muted" style="min-width:70px">Testes</span><span id="e-tests" class="bar" style="gap:4px 12px"></span></div>
+        <div class="bar" id="e-vig-wrap"><span class="small muted" style="min-width:70px">Método do vigor</span>
+          <label class="check"><input type="checkbox" id="e-vig-24a"> 24h água</label>
+          <label class="check"><input type="checkbox" id="e-vig-24s"> 24h salino</label>
+          <label class="check"><input type="checkbox" id="e-vig-48a"> 48h água</label></div>
+        <div class="bar" id="e-sp-wrap" hidden><span class="small muted" style="min-width:70px">Germinação</span>
+          <label class="check"><input type="radio" name="e-spm" id="e-sp-cp" value="cp" checked> Com pré-esfriamento (C/P)</label>
+          <label class="check"><input type="radio" name="e-spm" id="e-sp" value="sp"> Sem pré-esfriamento (S/P)</label>
+          <label class="check"><input type="radio" name="e-spm" id="e-sp-ambos" value="ambos"> C/P e S/P (dois testes)</label></div>
+        <label class="check" id="e-cond-wrap"><input type="checkbox" id="e-cond"> TZ com condicionamento</label>
+        <div class="bar"><button class="btn primary" id="e-calc">Calcular distribuição</button><span class="small muted" id="e-msg"></span></div>
+      </div>
+      <div class="panel form">
+        <h2>Como funciona</h2>
+        <p class="small muted" style="margin:0">Cada teste é agendado no primeiro dia, a partir da data em <b>Planejar a partir de</b>, em que todas as etapas caem em dia útil e cabem na capacidade diária. Faixas como <span class="num">1000 - 1010</span> são expandidas. Na prévia, e depois em <b>Editar</b>, você pode trocar qualquer data: mudar a primeira etapa de um teste arrasta as seguintes junto. O reteste usa o mesmo número com o sufixo R.</p>
+        <div id="e-rules" class="small"></div>
+      </div>
+    </div>
+    <div id="e-edit"></div>
+    <div id="e-preview"></div>
+    <div class="panel form">
+      <div class="bar"><h2>Protocolos lançados</h2><span class="spacer"></span><input type="text" id="e-filter" placeholder="Buscar número" style="padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface);max-width:160px"></div>
+      <div id="e-list"></div>
+    </div>
+  </section>
+
+  <!-- QUADRO -->
+  <section class="view" id="v-quadro" hidden>
+    <div class="bar">
+      <div class="datebox">
+        <button class="btn sm" data-shift="-1" aria-label="Dia anterior">◀</button>
+        <input type="date" id="q-date">
+        <button class="btn sm" data-shift="1" aria-label="Próximo dia">▶</button>
+        <button class="btn sm" data-today>Hoje</button>
+      </div>
+      <span class="spacer"></span>
+      <input type="checkbox" id="q-late" hidden>
+      <label class="check small"><input type="checkbox" id="q-sep"> Uma sala por folha</label>
+      <button class="btn sm primary" id="q-dl">Baixar para imprimir</button>
+    </div>
+    <div class="seg" id="q-salas"></div>
+    <p class="small muted" style="margin:0">As salas saem juntas na mesma folha A4 deitada quando cabem (com linha tracejada para recortar); marque "Uma sala por folha" para separar. Atividades lado a lado e linhas em branco para anotar. Baixe o arquivo, abra e imprima pelo navegador (Ctrl+P).</p>
+    <div class="qwrap"><div id="q-body"></div></div>
+  </section>
+
+  <!-- SEMANA -->
+  <section class="view" id="v-semana" hidden>
+    <div class="bar">
+      <div class="datebox">
+        <button class="btn sm" data-wshift="-7" aria-label="Semana anterior">◀</button>
+        <span class="daylabel" id="sem-label"></span>
+        <button class="btn sm" data-wshift="7" aria-label="Próxima semana">▶</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="small muted">Números = planejado / capacidade</span>
+    </div>
+    <div id="sem-body"></div>
+  </section>
+
+  <!-- RELATÓRIO -->
+  <section class="view" id="v-relatorio" hidden>
+    <div class="bar">
+      <div class="datebox">
+        <button class="btn sm" data-shift="-1" aria-label="Dia anterior">◀</button>
+        <input type="date" id="rel-date">
+        <button class="btn sm" data-shift="1" aria-label="Próximo dia">▶</button>
+        <button class="btn sm" data-today>Hoje</button>
+      </div>
+      <span class="spacer"></span>
+      <div class="seg" id="rel-mode"><button data-v="dia" aria-pressed="true">Dia</button><button data-v="semana" aria-pressed="false">Semana</button><button data-v="plantios" aria-pressed="false">Implantação</button><button data-v="receb" aria-pressed="false">Recebimento</button></div>
+      <button class="btn sm" id="rel-copy">Copiar como texto</button>
+      <button class="btn sm" id="rel-xls">Exportar Excel do mês</button>
+    </div>
+    <div class="rep-wrap"><div class="rep" id="rep"></div><p class="small muted" style="margin:0" id="rel-help">O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). As justificativas que os analistas escrevem em ✖ Não realizado aparecem no fim do quadro. Depois tire o print deste cartão e envie pelo WhatsApp.</p></div>
+  </section>
+
+  <!-- CONFIG -->
+  <section class="view" id="v-config" hidden>
+    <div id="cfg-body" class="view"></div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ---------- datas ---------- */
+const WD=["dom","seg","ter","qua","qui","sex","sáb"];
+const pad=n=>String(n).padStart(2,"0");
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function parseD(s){const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))}
+function fmtD(dt){return dt.getUTCFullYear()+"-"+pad(dt.getUTCMonth()+1)+"-"+pad(dt.getUTCDate())}
+function addDays(s,n){const d=parseD(s);d.setUTCDate(d.getUTCDate()+n);return fmtD(d)}
+function dow(s){return parseD(s).getUTCDay()}
+function br(s){const [y,m,d]=s.split("-");return d+"/"+m}
+function brFull(s){const [y,m,d]=s.split("-");return d+"/"+m+"/"+y}
+function monday(s){const w=dow(s);return addDays(s,w===0?-6:1-w)}
+
+/* ---------- catálogo ---------- */
+const SALAS={voctz:"Sala Seca · VOC e TZ",pms:"Sala Seca · PMS, Peneiras, DM e Esverdeado",pur:"Sala Seca · Pureza/DOSN",bas:"Sala Seca · Definitivas (BAS)",umida:"Sala Úmida",cant:"Canteiro",def:"A definir"};
+const GROUPS={umida_cond:{l:"Condicionamento (germinação + vigor soja)",s:"umida",c:null},umida_plantio:{l:"Plantio e transferência Sala Úmida (germinação + vigor, soja e inverno)",s:"umida",c:40},umida_leitura:{l:"Leitura Sala Úmida (germinação + vigor, soja e inverno)",s:"umida",c:40}};
+const hideCap=p=>true; /* limites só colorem a célula; o número mostrado é a quantidade planejada */
+const ck=p=>POOLS[p]&&POOLS[p].cg?"#"+POOLS[p].cg:p;
+const SALA_ORDER=["voctz","pms","pur","bas","umida","cant","def"];
+const SC={voctz:"seca",pms:"seca",pur:"seca",bas:"seca",umida:"umida",cant:"cant",def:"def"};
+const POOLS={
+  tz_cond:{l:"TZ · condicionamento",s:"voctz",c:null},
+  tz_plantio:{l:"TZ · plantio",s:"voctz",c:20},
+  tz_color:{l:"TZ · coloração + leitura",s:"voctz",c:20},
+  voc:{l:"VOC",s:"voctz",c:20},
+  pms_soja:{l:"PMS/Peneiras/DM/Esverdeado · soja",s:"pms",c:20},
+  pur_inv:{l:"Pureza · Prévia inverno",s:"pur",c:null},
+  dosn_inv:{l:"DOSN · Prévia inverno",s:"pur",c:null},
+  pms_inv:{l:"PMS · inverno",s:"pms",c:null},
+  bas_pur:{l:"Definitiva soja · Pureza",s:"bas",c:null},
+  bas_dosn:{l:"Definitiva soja · DOSN",s:"bas",c:null},
+  bas_cond:{l:"Definitiva soja · germ. condicionamento",s:"bas",c:null},
+  bas_plantio:{l:"Definitiva soja · germ. plantio",s:"bas",c:null},
+  bas_leitura:{l:"Definitiva soja · germ. leitura",s:"bas",c:null},
+  germ_cond:{l:"Germinação soja · condicionamento",s:"umida",cg:"umida_cond"},
+  germ_plantio:{l:"Germinação soja · plantio",s:"umida",cg:"umida_plantio"},
+  germ_leitura:{l:"Germinação soja · leitura",s:"umida",cg:"umida_leitura"},
+  vig_cond:{l:"Vigor · condicionamento",s:"umida",cg:"umida_cond"},
+  vig_plantio:{l:"Vigor · plantio",s:"umida",cg:"umida_plantio"},
+  vig_leitura:{l:"Vigor · leitura",s:"umida",cg:"umida_leitura"},
+  cant_plantio:{l:"Canteiro soja · plantio",s:"cant",c:20},
+  cant_l1:{l:"Canteiro soja · 1ª leitura",s:"cant",c:20},
+  cant_arr:{l:"Canteiro soja · arranquio",s:"cant",c:20},
+  inv_sem:{l:"Germ. inverno · plantio",s:"umida",cg:"umida_plantio"},
+  inv_pre:{l:"Germ. inverno · plantio (pré-esfriamento)",s:"umida",cg:"umida_plantio"},
+  inv_transf:{l:"Germ. inverno · transferência",s:"umida",cg:"umida_plantio"},
+  inv_leitura:{l:"Germ. inverno · leitura",s:"umida",cg:"umida_leitura"},
+  inv_cant_plantio:{l:"Canteiro inverno · plantio",s:"cant",c:null},
+  inv_cant_leitura:{l:"Canteiro inverno · leitura",s:"cant",c:null},
+  bas_inv_pur:{l:"Definitiva inverno · Pureza",s:"bas",c:null},
+  bas_inv_dosn:{l:"Definitiva inverno · DOSN",s:"bas",c:null},
+  bas_inv_sem:{l:"Definitiva inverno · germ. plantio",s:"bas",c:null},
+  bas_inv_pre:{l:"Definitiva inverno · germ. plantio (pré-esfriamento)",s:"bas",c:null},
+  bas_inv_transf:{l:"Definitiva inverno · transferência",s:"bas",c:null},
+  bas_inv_leitura:{l:"Definitiva inverno · germ. leitura",s:"bas",c:null}
+};
+/* testes de etapas fixas: offsets editáveis na configuração */
+const FIXED={
+  tz:{l:"TZ",steps:[["Plantio","tz_plantio"],["Coloração + leitura","tz_color"]],off:[0,1]},
+  voc:{l:"VOC",steps:[["VOC","voc"]],off:[0]},
+  pms_soja:{l:"PMS/Peneiras/DM/Esverdeado",steps:[["PMS/Pen/DM/Esv","pms_soja"]],off:[0]},
+  germ_soja:{l:"Germinação",steps:[["Condicionamento","germ_cond"],["Plantio","germ_plantio"],["Leitura","germ_leitura"]],off:[0,1,7]},
+  vig_soja:{l:"Vigor",cl:"Vigor 24h (água ou salino)",steps:[["Condicionamento","vig_cond"],["Plantio","vig_plantio"],["Leitura","vig_leitura"]],off:[0,1,7]},
+  vig_48:{l:"Vigor",cl:"Vigor 48h água",steps:[["Condicionamento","vig_cond"],["Plantio","vig_plantio"],["Leitura","vig_leitura"]],off:[0,2,8]},
+  cant_soja:{l:"Canteiro",steps:[["Plantio","cant_plantio"],["1ª leitura","cant_l1"],["Arranquio","cant_arr"]],off:[0,7,10]},
+  pur_inv:{l:"Pureza",steps:[["Pureza","pur_inv"]],off:[0]},
+  dosn_inv:{l:"DOSN",steps:[["DOSN","dosn_inv"]],off:[0]},
+  pms_inv:{l:"PMS",steps:[["PMS","pms_inv"]],off:[0]},
+  cant_inv:{l:"Canteiro",steps:[["Plantio","inv_cant_plantio"],["Leitura","inv_cant_leitura"]],off:[0,12]},
+  bas_pur:{l:"Pureza",steps:[["Pureza","bas_pur"]],off:[0]},
+  bas_dosn:{l:"DOSN",steps:[["DOSN","bas_dosn"]],off:[0]},
+  bas_germ_soja:{l:"Germinação",steps:[["Condicionamento","bas_cond"],["Plantio","bas_plantio"],["Leitura","bas_leitura"]],off:[0,1,7]},
+  bas_pur_inv:{l:"Pureza",steps:[["Pureza","bas_inv_pur"]],off:[0]},
+  bas_dosn_inv:{l:"DOSN",steps:[["DOSN","bas_inv_dosn"]],off:[0]}
+};
+const SETS={
+  "VQ|soja":["tz","voc","pms_soja","germ_soja","vig_soja","cant_soja"],
+  "VQ|inverno":["pur_inv","dosn_inv","tz","pms_inv","germ_inv","cant_inv"],
+  "BAS|soja":["bas_pur","bas_dosn","bas_germ_soja"],
+  "BAS|inverno":["bas_pur_inv","bas_dosn_inv","bas_germ_inv"]
+};
+const VIG_M=[["24a","24h água"],["24s","24h salino"],["48a","48h água"]];
+const tLabel=t=>TEST_LABEL(t.key)+(t.metodo?" "+t.metodo:"")+(t.var?" "+t.var:"");
+const QCSS='.qd{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}.qd .qpage{padding:14px 16px;border-bottom:2px dashed #bbb}.qd .qpage:last-child{border-bottom:0}.qd .qh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid #111;padding-bottom:3px;margin-bottom:8px}.qd .qh b{font-size:16px;letter-spacing:.02em;text-transform:uppercase}.qd .qh span{font-size:13px}.qd .qblocks{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.qd .qb{flex:1 1 210px;min-width:210px}.qd .qb h4{margin:0;padding:2px 4px;font-size:12px;text-transform:uppercase;background:#fff;color:#111;letter-spacing:.03em;border:1px solid #555;border-bottom:2px solid #111}.qd table{border-collapse:collapse;width:100%}.qd td,.qd th{border:1px solid #777;padding:1px 4px;font-size:11px;text-align:left;height:15px;line-height:1.2;background:#fff;color:#111}.qd th{background:#fff;font-size:10px;font-weight:bold}.qd td.n{width:18px;text-align:center;color:#555}.qd td.p{font-weight:bold;font-family:"Courier New",monospace;font-size:12px;white-space:nowrap}.qd td.ok{width:84px;font-size:9px;white-space:nowrap}.qd .det{font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:9.5px;color:#333}.qd td.an{width:30%}.qd .late{color:#a33;font-size:10.5px;font-weight:normal}.qd .qempty{font-size:13px;color:#666;padding:10px 0}';
+const TEST_LABEL=k=>k==="germ_inv"||k==="bas_germ_inv"?"Germinação":(FIXED[k]?FIXED[k].l:k);
+
+const DEFAULT_CFG={
+  v:1,
+  team:{voctz:"Andressa, Kauana",pms:"",pur:"Toda a equipe (apoio no inverno)",bas:"Andressa, Kauana",umida:"Luana, Pedro, Ariane",cant:"Luana, Pedro, Ariane",def:"",apoio:"Pureza/DOSN de inverno: toda a equipe ajuda na Sala Seca"},
+  capMode:"avisar",
+  capLab:15,
+  capLabSoja:20,
+  safra:"inverno",
+  sabado:true,
+  domingo:true,
+  capsFds:{},
+  caps:{},
+  offs:{},
+  grupos:{A:0,B:5,C:7},
+  germDias:6,
+  especies:[
+    ["Aveia branca","B"],["Aveia preta","B"],["Centeio","B"],["Cevada","C"],
+    ["Crotalária S","A"],["Crotalária O","A"],["Ervilha forrageira","A"],
+    ["Ervilhaca comum","C"],["Ervilhaca peluda","C"],["Nabo forrageiro","A"],["Trigo mourisco","A"],
+    ["Milheto","A"],["Braquiária","A","7,14"],["Guandu-forrageiro","A"],["Crambe","A"],["Tremoço-branco","C"]
+  ]
+};
+
+/* ---------- estado ---------- */
+let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG));
+const protos=new Map();
+let db=null, downloads=null, storeOk=false;
+let view="dia", day=todayStr(), week=monday(todayStr());
+let entry={tipo:"VQ",cult:"soja"}, preview=null;
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
+
+function defCap(k){if(k[0]==="#")return GROUPS[k.slice(1)].c;const c=POOLS[k].c;return c===undefined?null:c}
+function capSem(pool){const k=ck(pool);const v=cfg.caps[k];if(v===undefined)return defCap(k);return v===""||v===null?null:Number(v)}
+function capFds(pool){const v=(cfg.capsFds||{})[ck(pool)];if(v===undefined){const c=capSem(pool);return c==null?null:Math.ceil(c/2)}return v===""||v===null?null:Number(v)}
+function isFds(d){const w=dow(d);return w===0||w===6}
+function cap(pool,d){return d&&isFds(d)?capFds(pool):capSem(pool)}
+function offsFor(k){return (cfg.offs[k]&&cfg.offs[k].length===FIXED[k].off.length)?cfg.offs[k].map(Number):FIXED[k].off}
+function isWork(s){const w=dow(s);return w>=1&&w<=5||(w===6&&cfg.sabado)||(w===0&&cfg.domingo)}
+function grupoDe(esp){const e=cfg.especies.find(x=>x[0]===esp);return e?e[1]:"A"}
+function contagensDe(esp){const e=cfg.especies.find(x=>x[0]===esp);if(!e||!e[2])return null;const c=String(e[2]).split(/[,;\s]+/).map(Number).filter(n=>n>0).sort((a,b)=>a-b);return c.length?c:null}
+
+/* etapas de um teste */
+function stepsFor(key,o){
+  if(key==="germ_inv"||key==="bas_germ_inv"){
+    const b=key==="bas_germ_inv"?"bas_inv_":"inv_";
+    const g=o.grupo||"A", pre=o.semPre?0:Number(cfg.grupos[g]||0), gd=Number(cfg.germDias||6);
+    const cs=contagensDe(o.especie);
+    const leit=cs?(cs.length===1?[{l:"Leitura",p:b+"leitura",o:pre+cs[0]}]:cs.map((c,i)=>({l:(i+1)+"ª contagem",p:b+"leitura",o:pre+c}))):[{l:"Leitura",p:b+"leitura",o:pre+gd}];
+    if(!pre)return [{l:"Plantio",p:b+"sem",o:0}].concat(leit);
+    return [{l:"Plantio",p:b+"pre",o:0},{l:"Transferência",p:b+"transf",o:pre}].concat(leit);
+  }
+  const fk=(key==="vig_soja"&&o.metodo&&String(o.metodo).startsWith("48"))?"vig_48":key;
+  const f=FIXED[fk], off=offsFor(fk);
+  let st=f.steps.map((s,i)=>({l:s[0],p:s[1],o:off[i]}));
+  if(key==="tz"&&o.tzCond){st=[{l:"Condicionamento",p:"tz_cond",o:0}].concat(st.map(s=>({...s,o:s.o+1})))}
+  return st;
+}
+
+/* carga: pool|data -> quantidade */
+function bump(L,p,d){const k=p+"|"+d;L.set(k,(L.get(k)||0)+1);if(ck(p)!==p){const g=ck(p)+"|"+d;L.set(g,(L.get(g)||0)+1)}}
+function buildLoad(){
+  const L=new Map();
+  for(const p of protos.values())for(const t of p.tests||[])for(const s of t.steps){bump(L,s.p,s.date)}
+  return L;
+}
+function schedule(steps,start,L){
+  let fallback=null;
+  for(let d=0;d<=35;d++){
+    const s0=addDays(start,d);
+    const ds=steps.map(s=>addDays(s0,s.o));
+    if(!ds.every(isWork))continue;
+    if(!fallback)fallback=s0;
+    const fits=steps.every((s,i)=>{const c=cap(s.p,ds[i]);return c==null||(L.get(ck(s.p)+"|"+ds[i])||0)+1<=c});
+    if(fits)return {start:s0,dates:ds,flag:null};
+    if(cfg.capMode!=="empurrar")return {start:s0,dates:ds,flag:"acima da capacidade"};
+  }
+  const s0=fallback||start;
+  return {start:s0,dates:steps.map(s=>addDays(s0,s.o)),flag:fallback?"acima da capacidade":"cai em dia não útil"};
+}
+
+/* ---------- armazenamento ---------- */
+const writing=new Map();
+const pending=new Map(), deleting=new Set();
+function saveProto(id){
+  const p=protos.get(id);if(!p||!db)return Promise.resolve();
+  const body=JSON.parse(JSON.stringify(stripId(p)));
+  pending.set(id,(pending.get(id)||0)+1);
+  const prev=writing.get(id)||Promise.resolve();
+  const next=prev.then(()=>db.collection("protocolos").doc(id).set(body)).catch(e=>{toast("Não foi possível salvar "+id+": "+(e&&e.message||"erro"))})
+    .finally(()=>{const n=(pending.get(id)||1)-1;if(n<=0)pending.delete(id);else pending.set(id,n)});
+  writing.set(id,next);return next;
+}
+function stripId(p){const o={...p};delete o._id;return o}
+let cfgTimer=null;
+function saveCfg(){clearTimeout(cfgTimer);cfgTimer=setTimeout(async()=>{if(!db)return;try{await db.doc("config/main").set(JSON.parse(JSON.stringify(cfg)));toast("Configuração salva")}catch(e){toast("Não foi possível salvar a configuração: "+(e&&(e.code||e.message)||"erro"))}},700)}
+
+/* ---------- navegação ---------- */
+function setView(v){
+  view=v;$$(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.v===v)));
+  $$("main > section").forEach(s=>s.hidden=s.id!=="v-"+v);
+  try{localStorage.setItem("las-view",v)}catch(e){}
+  render();
+}
+$$(".tab").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.v)));
+$$("[data-shift]").forEach(b=>b.addEventListener("click",()=>{day=addDays(day,Number(b.dataset.shift)*(view==="relatorio"&&relMode!=="dia"?7:1));render()}));
+$$("[data-today]").forEach(b=>b.addEventListener("click",()=>{day=todayStr();render()}));
+$("#dia-date").addEventListener("change",e=>{if(e.target.value){day=e.target.value;render()}});
+$("#rel-date").addEventListener("change",e=>{if(e.target.value){day=e.target.value;render()}});
+$$("[data-wshift]").forEach(b=>b.addEventListener("click",()=>{week=addDays(week,Number(b.dataset.wshift));render()}));
+
+function render(){
+  $("#dia-date").value=day;$("#rel-date").value=day;
+  if(view==="dia")renderDia();
+  else if(view==="entrada")renderEntrada();
+  else if(view==="semana")renderSemana();
+  else if(view==="quadro")renderQuadro();
+  else if(view==="relatorio")renderRel();
+  else if(view==="config")renderCfg();
+}
+
+/* ---------- coleta por dia ---------- */
+function itemsOn(d){
+  const out=[];
+  for(const p of protos.values())(p.tests||[]).forEach((t,ti)=>t.steps.forEach((s,si)=>{if(s.date===d)out.push({p,t,ti,s,si})}));
+  return out;
+}
+function lateBefore(d){return [];
+  const out=[],min=addDays(d,-45);
+  for(const p of protos.values())(p.tests||[]).forEach((t,ti)=>t.steps.forEach((s,si)=>{if(!s.done&&s.date<d&&s.date>=min)out.push({p,t,ti,s,si})}));
+  return out;
+}
+function protoLabel(p){return p.numero+(p.reteste?"-R"+p.reteste:"")+(p.rev?" (Rev.)":"")}
+function sub(p){return p.cultura==="inverno"?(p.especie||"Inverno"):(p.tipo==="BAS"?"Definitiva soja":"Soja")}
+function actName(it){const one=it.t.steps.length===1,tl=TEST_LABEL(it.t.key),st=one?"":" · "+it.s.l;return it.p.tipo==="BAS"?"Definitiva "+(it.p.cultura==="soja"?"soja":"inverno")+" · "+tl+st:tl+(it.p.cultura==="inverno"?" inverno":"")+st}
+function capPill(used,c){if(c==null)return '<span class="pill">'+used+'</span>';const cls=used>c?"bad":used===c?"warn":"ok";return '<span class="pill '+cls+'">'+used+'/'+c+'</span>'}
+function sortNum(a,b){return String(a).localeCompare(String(b),"pt",{numeric:true})}
+
+function renderDia(){
+  $("#dia-label").textContent=WD[dow(day)]+" "+brFull(day);
+  const body=$("#dia-body");
+  const items=itemsOn(day), late=lateBefore(day);
+  const L=buildLoad();
+  let html="";
+  if(!protos.size){
+    body.innerHTML='<div class="empty"><b>Nenhum protocolo lançado ainda.</b><br>Vá em <b>Entrada</b>, informe a data e os números (ex.: 1000 - 1010) e o planejamento de cada sala aparece aqui.</div>';return;
+  }
+  if(!items.length&&!late.length){body.innerHTML='<div class="empty">Nada planejado para '+WD[dow(day)]+' '+br(day)+(isWork(day)?"":" (dia não útil)")+'.</div>';return}
+  for(const sk of SALA_ORDER){
+    const its=items.filter(i=>POOLS[i.s.p].s===sk);if(!its.length)continue;
+    const groups=new Map();
+    its.forEach(i=>{const k=actName(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
+    const done=its.filter(i=>i.s.done).length;
+    html+='<div class="sala" data-s="'+SC[sk]+'"><div class="sala-h"><h3>'+SALAS[sk]+'</h3><span class="small muted">'+esc(cfg.team[sk]||"sem equipe definida")+'</span><span class="spacer"></span><span class="pill">'+its.length+' planejados</span></div><div class="acts">';
+    for(const [k,arr] of [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt"))){
+      arr.sort((a,b)=>sortNum(protoLabel(a.p),protoLabel(b.p)));
+      const pool=arr[0].s.p, used=L.get(ck(pool)+"|"+day)||0;
+      const shared="";
+      html+='<div class="act"><div class="act-h"><b>'+esc(k)+'</b><span class="pill">'+arr.length+'</span>'+(!hideCap(pool)?capPill(used,cap(pool,day)):"")+shared+'<span class="spacer"></span><button class="btn sm" data-grp="'+esc(k)+'" data-sk="'+sk+'" data-dir="-1" title="Traz todos desta atividade para o dia útil anterior">−1 todos</button><button class="btn sm" data-grp="'+esc(k)+'" data-sk="'+sk+'" data-dir="1" title="Passa todos desta atividade para o próximo dia útil">+1 todos</button></div><div class="chips">'+arr.map(chip).join("")+'</div></div>';
+    }
+    html+='</div></div>';
+  }
+  if(late.length){
+    late.sort((a,b)=>a.s.date<b.s.date?-1:1);
+    html+='<div class="sala" data-s="def"><div class="sala-h"><h3>Pendentes de dias anteriores</h3><span class="small muted">'+late.length+' etapas não marcadas</span></div><div class="acts"><div class="act"><div class="chips">'+late.map(i=>chip(i,true)).join("")+'</div></div></div></div>';
+  }
+  body.innerHTML=html;
+}
+function chip(i,showAct){
+  const id=i.p._id,lbl=protoLabel(i.p);
+  const s2=showAct?esc(br(i.s.date)+" · "+actName(i)+(i.t.metodo?" "+i.t.metodo:"")):esc(i.t.metodo||sub(i.p));
+  const ret=i.p.reteste?'<span class="tag">R</span>':"";
+  const fl=i.t.flag?'<span class="tag" title="'+esc(i.t.flag)+'">!</span>':"";
+  return '<span class="chip'+(showAct?" late":"")+'"><button class="main" data-editc="'+esc(id)+'" title="Editar datas deste protocolo"><span class="n">'+esc(lbl)+ret+fl+'</span><span class="s">'+s2+'</span></button>'+'<button class="aux" data-adv="'+esc(id)+'|'+i.ti+'|'+i.si+'" title="Antecipar para o dia útil anterior">−1</button><button class="aux" data-delay="'+esc(id)+'|'+i.ti+'|'+i.si+'" title="Adiar este teste em 1 dia útil">+1</button>'+'</span>';
+}
+/* move etapas a partir de i0: só a primeira conta como atraso/antecipação; as seguintes são só replanejadas */
+function moveSteps(steps,i0,delta){steps.forEach((s,i)=>{if(i<i0||s.done)return;
+  if(i===i0){s.orig=s.orig||s.date;s.date=addDays(s.date,delta)}
+  else{const onPlan=!s.orig||s.orig===s.date;s.date=addDays(s.date,delta);if(onPlan&&s.orig)s.orig=s.date}})}
+function shiftStep(p,ti,si,dir){const t=p.tests[ti];const rest=t.steps.slice(si);
+  let delta=dir;while(Math.abs(delta)<8&&!rest.every(s=>isWork(addDays(s.date,delta))))delta+=dir;
+  if(dir<0&&si>0&&addDays(rest[0].date,delta)<=t.steps[si-1].date)return null;
+  moveSteps(t.steps,si,delta);return delta}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-toggle]");
+  if(t){const [id,ti,si]=t.dataset.toggle.split("|");const p=protos.get(id);if(!p)return;const s=p.tests[+ti].steps[+si];s.done=!s.done;s.doneAt=s.done?new Date().toISOString():null;try{s.doneBy=s.done?(parent.__pnUser&&parent.__pnUser()||null):null}catch(e){s.doneBy=null}saveProto(id);render();return}
+  const ec=e.target.closest("[data-editc]");if(ec){openEdit(ec.dataset.editc);return}
+  const d=e.target.closest("[data-delay]")||e.target.closest("[data-adv]");
+  if(d){const dir=d.dataset.adv?-1:1;const [id,ti,si]=(d.dataset.delay||d.dataset.adv).split("|");const p=protos.get(id);if(!p)return;
+    const dd=shiftStep(p,+ti,+si,dir);if(dd==null){toast("Não dá para antecipar antes da etapa anterior");return}
+    saveProto(id);toast(protoLabel(p)+" · "+tLabel(p.tests[+ti])+(dir>0?" adiado ":" antecipado ")+Math.abs(dd)+" dia(s)");render();return}
+  const ga=e.target.closest("[data-grp]");
+  if(ga){const dir=+ga.dataset.dir;const items=itemsOn(day).filter(i=>actName(i)===ga.dataset.grp&&POOLS[i.s.p].s===ga.dataset.sk);let n=0;const ids=new Set();
+    items.forEach(i=>{if(shiftStep(i.p,i.ti,i.si,dir)!=null){n++;ids.add(i.p._id)}});
+    ids.forEach(id=>saveProto(id));toast(n+" protocolo(s) "+(dir>0?"adiados":"antecipados"));render();}
+});
+
+/* folha do quadro (download) */
+$("#btn-toquadro").addEventListener("click",()=>setView("quadro"));
+let qSala="todas";
+function detOf(i){const p=i.p,t=i.t,d=[];
+  if(p.cultura!=="inverno")d.push("Soja");
+  if(p.cultura==="inverno"){d.push(p.especie||"Inverno");if(t.key.includes("germ")&&p.grupo&&Number(cfg.grupos[p.grupo]))d.push((t.semPre!==undefined?t.semPre:p.semPre)?"S/P":"C/P "+cfg.grupos[p.grupo]+" dias")}
+  if(p.tipo==="BAS")d.push(p.rev?"Revalidação":"Definitiva");
+  if(t.metodo)d.push(t.metodo);
+  if(t.key==="tz"&&p.tzCond)d.push("c/ cond.");
+  if(p.reteste)d.push("Reteste");
+  return d.join(" · ")}
+function quadroHTML(d,salaSel,withLate){
+  const items=itemsOn(d).filter(i=>!i.s.done||true);
+  const late=withLate?lateBefore(d):[];
+  const salas=salaSel==="todas"?SALA_ORDER:[salaSel];
+  let h="",any=false;
+  for(const sk of salas){
+    const its=items.filter(i=>POOLS[i.s.p].s===sk),lt=late.filter(i=>POOLS[i.s.p].s===sk);
+    if(!its.length&&!lt.length&&salaSel==="todas")continue;any=true;
+    const g=new Map();
+    const merge=sk==="umida";
+    const add=(i,isLate)=>{const k=merge?i.s.l:actName(i);if(!g.has(k))g.set(k,[]);g.get(k).push({i,isLate})};
+    its.forEach(i=>add(i,false));lt.forEach(i=>add(i,true));
+    h+='<div class="qpage"><div class="qh"><b>'+esc(SALAS[sk])+'</b><span>Planejamento de '+WD[dow(d)]+' '+brFull(d)+'</span></div>';
+    if(!g.size){h+='<div class="qempty">Nada planejado para esta sala.</div></div>';continue}
+    h+='<div class="qblocks">';
+    for(const [k,arr] of [...g.entries()].sort((a,b)=>a[0].localeCompare(b[0],"pt"))){
+      const tOrd=x=>(x.i.p.cultura==="inverno"?"2":"1")+(x.i.t.key.startsWith("vig")?"b":"a");
+      arr.sort((a,b)=>(a.isLate-b.isLate)||(merge?tOrd(a).localeCompare(tOrd(b)):0)||sortNum(protoLabel(a.i.p),protoLabel(b.i.p)));
+      h+='<div class="qb"><h4>'+esc(k)+' ('+arr.length+')</h4><table><tr><th>Nº</th><th>Protocolo</th><th>Analista</th><th>Status</th></tr>';
+      arr.forEach((x,n)=>{const dt=(merge?TEST_LABEL(x.i.t.key)+" · ":"")+detOf(x.i);h+='<tr><td class="n">'+(n+1)+'</td><td class="p">'+esc(protoLabel(x.i.p))+(dt?' <span class="det">'+esc(dt)+'</span>':'')+(x.isLate?' <span class="late">atrasado de '+br(x.i.s.date)+'</span>':'')+'</td><td class="an">'+esc(x.i.s.done&&x.i.s.doneBy?x.i.s.doneBy:'')+'</td><td class="ok">'+(x.i.s.done?'✓'+(x.i.s.doneAt?' <span class="det">'+new Date(x.i.s.doneAt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>':''):'')+'</td></tr>'});
+      for(let n=arr.length;n<arr.length+2;n++)h+='<tr><td class="n">'+(n+1)+'</td><td class="p"></td><td class="an"></td><td class="ok"></td></tr>';
+      h+='</table></div>';
+    }
+    h+='</div></div>';
+  }
+  if(!any)h='<div class="qpage"><div class="qempty">Nada planejado para '+WD[dow(d)]+' '+brFull(d)+'.</div></div>';
+  return h;
+}
+function renderQuadro(){
+  $("#q-date").value=day;
+  $("#q-salas").innerHTML=['<button data-q="todas" aria-pressed="'+(qSala==="todas")+'">Todas</button>'].concat(SALA_ORDER.map(k=>'<button data-q="'+k+'" aria-pressed="'+(qSala===k)+'">'+esc(SALAS[k].replace("Sala Seca · ","Seca · "))+'</button>')).join("");
+  $$("#q-salas button").forEach(b=>b.onclick=()=>{qSala=b.dataset.q;renderQuadro()});
+  $("#q-body").innerHTML='<div class="qd">'+quadroHTML(day,qSala,$("#q-late").checked)+'</div>';
+}
+$("#q-date").addEventListener("change",e=>{if(e.target.value){day=e.target.value;render()}});
+$("#q-late").addEventListener("change",renderQuadro);
+$("#q-dl").addEventListener("click",async()=>{
+  const body=quadroHTML(day,qSala,$("#q-late").checked).replace(/<div class="qpage">/g,'<div class="qpage pg">');
+  const h='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Quadro LAS '+brFull(day)+'</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0;background:#fff}'+QCSS+'.qd .qb{break-inside:avoid}'+($("#q-sep").checked?'.qd .qpage{border:0}.pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}':'.qd .qpage{border-bottom:1px dashed #999;padding:8px 4px 10px;break-inside:avoid;page-break-inside:avoid}.qd .qpage:last-child{border-bottom:0}')+'</style></head><body><div class="qd">'+body+'</div></body></html>';
+  if(!downloads){toast("Download indisponível nesta visualização");return}
+  try{await downloads.save({filename:"quadro-LAS-"+day+(qSala==="todas"?"":"-"+qSala)+".html",data:h});toast("Arquivo salvo. Abra e imprima com Ctrl+P.")}catch(e){if(e&&e.code!=="declined")toast("Não foi possível baixar o arquivo")}
+});
+
+/* ---------- entrada ---------- */
+function segInit(id,key){$$("#"+id+" button").forEach(b=>b.addEventListener("click",()=>{if(entry[key]!==b.dataset.v){entry.off=new Set();entry.ret=new Set()}entry[key]=b.dataset.v;if(key==="cult"&&entry.cult==="inverno"&&!entry.off.size)entry.off.add("tz");preview=null;renderEntrada()}))}
+entry.off=new Set();entry.ret=new Set();
+function renderTests(){
+  const wrap=$("#e-tests-wrap");wrap.hidden=false;
+  if(entry.tipo==="RET"){
+    const opts=[...SETS["VQ|"+entry.cult].map(k=>["VQ",k]),...SETS["BAS|"+entry.cult].map(k=>["BAS",k])];
+    $("#e-tests").innerHTML=opts.map(([t,k])=>'<label class="check"><input type="checkbox" id="e-t-'+k+'" data-rk2="'+k+'"'+(entry.ret.has(k)?" checked":"")+'> '+(t==="BAS"?"Definitiva · ":"")+esc(TEST_LABEL(k))+'</label>').join("");
+    $$("#e-tests [data-rk2]").forEach(c=>c.addEventListener("change",()=>{if(c.checked)entry.ret.add(c.dataset.rk2);else entry.ret.delete(c.dataset.rk2);preview=null;renderEntrada()}));
+    return;
+  }
+  const keys=SETS[(entry.tipo==="BAS"||entry.tipo==="REV"?"BAS":"VQ")+"|"+entry.cult];
+  $("#e-tests").innerHTML=keys.map(k=>k==="vig_soja"?'<span class="small muted">Vigor: marque o método abaixo</span>':'<label class="check"><input type="checkbox" id="e-t-'+k+'" data-tk="'+k+'"'+(entry.off.has(k)?"":" checked")+'> '+esc(TEST_LABEL(k))+'</label>').join("");
+  $$("#e-tests [data-tk]").forEach(c=>c.addEventListener("change",()=>{if(c.checked)entry.off.delete(c.dataset.tk);else entry.off.add(c.dataset.tk);preview=null;renderEntrada()}));
+}
+segInit("e-tipo","tipo");segInit("e-cult","cult");
+$("#e-date").value=todayStr();$("#e-start").value=todayStr();
+$("#e-date").addEventListener("change",e=>{const st=$("#e-start");if(!st.value||st.value<e.target.value)st.value=e.target.value});
+function parseNums(s){
+  const out=[];for(const tok of s.split(/[,;\n]+/)){const t=tok.trim();if(!t)continue;
+    const m=t.match(/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i);
+    if(m){let a=+m[1],b=+m[2];if(b<a)[a,b]=[b,a];if(b-a>500)return {err:"Faixa grande demais: "+t};for(let n=a;n<=b;n++)out.push(String(n))}
+    else if(/^[A-Za-z0-9._-]+$/.test(t))out.push(t);else return {err:"Número inválido: "+t};}
+  return {nums:[...new Set(out)]};
+}
+function testsForEntry(){
+  const cult=entry.cult, base=entry.tipo==="BAS"||entry.tipo==="REV"?"BAS":"VQ";
+  let keys=SETS[base+"|"+cult];
+  if(entry.tipo==="RET"){keys=[...entry.ret]}
+  else keys=keys.filter(k=>!entry.off.has(k));
+  return keys;
+}
+function renderEntrada(){
+  $$("#e-tipo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===entry.tipo)));
+  $$("#e-cult button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===entry.cult)));
+  const inv=entry.cult==="inverno";
+  $("#e-esp-wrap").hidden=!inv;
+  const espSel=$("#e-esp"),cur=espSel.value;
+  espSel.innerHTML=cfg.especies.map(e=>'<option value="'+esc(e[0])+'">'+esc(e[0])+' · grupo '+e[1]+'</option>').join("");
+  if(cur&&cfg.especies.some(e=>e[0]===cur))espSel.value=cur;
+  $("#e-ret-wrap").hidden=true;
+  const rs=$("#e-ret"),rcur=rs.value;
+  const opts=[...SETS["VQ|"+entry.cult].map(k=>["VQ",k]),...SETS["BAS|"+entry.cult].map(k=>["BAS",k])];
+  rs.innerHTML=opts.map(([t,k])=>'<option value="'+k+'">'+t+' · '+esc(TEST_LABEL(k))+'</option>').join("");
+  if(rcur&&opts.some(o=>o[1]===rcur))rs.value=rcur;else{const g=opts.find(o=>o[1].startsWith("germ"));if(g)rs.value=g[1]}
+  renderTests();
+  const showCond=!inv&&((entry.tipo==="VQ"&&!entry.off.has("tz"))||(entry.tipo==="RET"&&entry.ret.has("tz")));
+  $("#e-cond-wrap").hidden=!showCond;
+  $("#e-vig-wrap").hidden=!(!inv&&(entry.tipo!=="RET"&&testsForEntry().includes("vig_soja")||(entry.tipo==="RET"&&entry.ret.has("vig_soja"))));
+  /* regras */
+  const temPre=inv&&Number(cfg.grupos[grupoDe(espSel.value)]||0)>0&&testsForEntry().some(k=>k.includes("germ"));
+  $("#e-sp-wrap").hidden=!temPre;
+  const o={grupo:inv?grupoDe(espSel.value):null,especie:inv?espSel.value:null,tzCond:showCond&&$("#e-cond").checked,semPre:temPre&&$("#e-sp").checked};
+  $("#e-rules").innerHTML='<div class="tw" style="margin-top:8px"><table><tr><th>Teste</th><th>Etapas (dia após o início)</th><th>Sala</th></tr>'+testsForEntry().map(k=>{const st=stepsFor(k,o);return '<tr><td>'+esc(TEST_LABEL(k))+'</td><td>'+st.map(s=>esc(s.l)+' <span class="num">D+'+s.o+'</span>').join(" → ")+'</td><td>'+SALAS[POOLS[st[0].p].s]+'</td></tr>'}).join("")+'</table></div>';
+  renderPreview();renderList();renderEdit();renderPend(true);
+}
+["e-esp","e-ret","e-cond","e-sp","e-sp-cp","e-sp-ambos","e-vig-24a","e-vig-24s","e-vig-48a"].forEach(id=>$("#"+id).addEventListener("change",()=>{preview=null;renderEntrada()}));
+$("#e-calc").addEventListener("click",()=>{
+  const msg=$("#e-msg");msg.textContent="";
+  const date=$("#e-date").value;if(!date){msg.textContent="Informe a data de entrada.";return}
+  const start=$("#e-start").value||date;if(start<date){msg.textContent="Planejar a partir de não pode ser antes da entrada.";return}
+  const r=parseNums($("#e-nums").value);if(r.err){msg.textContent=r.err;return}if(!r.nums.length){msg.textContent="Informe ao menos um protocolo.";return}
+  const inv=entry.cult==="inverno", esp=inv?$("#e-esp").value:null, grupo=inv?grupoDe(esp):null;
+  const keys=testsForEntry();
+  const isRet=entry.tipo==="RET";
+  const tipo=isRet?(keys.length&&keys.every(k=>SETS["BAS|"+entry.cult].includes(k))?"BAS":"VQ"):(entry.tipo==="REV"?"BAS":entry.tipo),isRev=entry.tipo==="REV";
+  const tzCond=!inv&&!$("#e-cond-wrap").hidden&&$("#e-cond").checked;
+  if(keys.includes("vig_soja")&&!VIG_M.some(m=>$("#e-vig-"+m[0]).checked)&&isRet){msg.textContent="Marque o método do vigor.";return}
+  if(!keys.filter(k=>k!=="vig_soja").length&&!(keys.includes("vig_soja")&&VIG_M.some(m=>$("#e-vig-"+m[0]).checked))){msg.textContent="Marque pelo menos um teste.";return}
+  const spOn=inv&&!$("#e-sp-wrap").hidden,semPre=spOn&&$("#e-sp").checked,ambos=spOn&&$("#e-sp-ambos").checked;
+  const L=buildLoad();if(editId&&protos.get(editId))(protos.get(editId).tests||[]).forEach(t=>t.steps.forEach(st=>{[st.p+"|"+st.date,ck(st.p)+"|"+st.date].forEach((k,i)=>{if(i&&ck(st.p)===st.p)return;if(L.get(k))L.set(k,L.get(k)-1)})}));
+  const rows=[];const remessa=editId&&protos.get(editId)&&protos.get(editId).remessa?protos.get(editId).remessa:"r"+Date.now().toString(36);
+  for(const n of r.nums){
+    let id=n,rn=null,skip=null;
+    if(isRet){rn=1;while(protos.has(n+"-R"+rn))rn++;id=n+"-R"+rn}
+    else if(protos.has(n)&&n!==editId)skip="já lançado";
+    if(editId&&protos.get(editId)&&protos.get(editId).reteste&&protos.get(editId).numero===n){id=editId;rn=protos.get(editId).reteste;skip=null}
+    const tests=[];
+    const plan=[];keys.forEach(k=>{if(k==="vig_soja"){VIG_M.forEach(m=>{if($("#e-vig-"+m[0]).checked)plan.push([k,m[1]])})}else if(ambos&&k.includes("germ")){plan.push([k,null,false]);plan.push([k,null,true])}else plan.push([k,null])});
+    if(!skip)for(const [k,met,sp] of plan){const st=stepsFor(k,{grupo,especie:esp,tzCond,metodo:met,semPre:sp===undefined?semPre:sp});const sc=schedule(st,start,L);
+      st.forEach((s,i)=>bump(L,s.p,sc.dates[i]));
+      tests.push({key:k,metodo:met,...(sp===undefined?{}:{semPre:sp,var:sp?"S/P":"C/P"}),flag:sc.flag,steps:st.map((s,i)=>({l:s.l,p:s.p,date:sc.dates[i],done:false}))});}
+    rows.push({id,skip,doc:{remessa,numero:n,tipo,...(isRev?{rev:true}:{}),cultura:entry.cult,especie:esp,grupo,semPre,entrada:date,reteste:rn,tzCond,tests,criado:new Date().toISOString()}});
+  }
+  preview=rows;renderPreview();
+});
+function renderPreview(){
+  const el=$("#e-preview");if(!preview){el.innerHTML="";return}
+  const ok=preview.filter(r=>!r.skip);
+  const keys=[...new Set(ok.flatMap(r=>r.doc.tests.map(tLabel)))];
+  let h='<div class="panel form"><div class="bar"><h2>Conferir antes de salvar · '+ok.length+' protocolo(s)</h2><span class="spacer"></span><button class="btn" id="p-cancel">Descartar</button><button class="btn primary" id="p-save"'+(ok.length?"":" disabled")+'>Salvar no planejamento</button></div>';
+  h+='<div class="tw"><table><tr><th>Protocolo</th>'+keys.map(k=>'<th>'+esc(k)+'</th>').join("")+'</tr>';
+  for(const r of preview){
+    h+='<tr><td class="num">'+esc(r.doc&&r.doc.origem==="sistema"?r.doc.numero:r.id)+(r.skip?' <span class="preview-flag">'+r.skip+'</span>':"")+'</td>';
+    for(const k of keys){const ti=r.doc.tests.findIndex(x=>tLabel(x)===k);h+='<td>'+(ti<0?"":stepEditor(r.doc.tests[ti],"pv|"+r.id+"|"+ti))+'</td>'}
+    h+='</tr>';
+  }
+  h+='</table></div><label class="check"><input type="checkbox" id="p-all"'+(allPv?" checked":"")+'> Aplicar a mudança de data em toda a remessa</label><p class="small muted" style="margin:0">Com a opção marcada, mudar a data de uma etapa muda a mesma etapa em todos os protocolos desta prévia. Mudar a primeira etapa de um teste move as seguintes junto.</p></div>';el.innerHTML=h;
+  $("#p-cancel").onclick=()=>{preview=null;renderPreview()};
+  $("#p-save").onclick=async()=>{
+    const list=preview.filter(r=>!r.skip);preview=null;const wasEdit=editId;
+    list.forEach(r=>r.doc.tests.forEach(t=>t.steps.forEach(st=>{st.orig=st.date})));
+    if(wasEdit){const old=protos.get(wasEdit);list.forEach(r=>{if(r.id===wasEdit&&old&&old.criado)r.doc.criado=old.criado})}
+    for(const r of list){protos.set(r.id,{...r.doc,_id:r.id})}
+    endEditEntry();
+    render();toast(wasEdit?"Protocolo "+wasEdit+" atualizado":list.length+" protocolo(s) adicionados");
+    await Promise.all(list.map(r=>saveProto(r.id)));
+    $("#e-nums").value="";
+  };
+}
+function flagOf(t){return t.steps.some(s=>!isWork(s.date))?"etapa em dia não útil":null}
+function stepEditor(t,key){
+  const fl=t.flag||flagOf(t);
+  return '<div class="se">'+t.steps.map((s,si)=>'<label class="se-r'+(isWork(s.date)?"":" nw")+'"><span class="small">'+esc(s.l)+'</span><span class="se-in"><span class="small muted se-wd">'+WD[dow(s.date)]+'</span><input type="date" value="'+s.date+'" data-sd="'+esc(key)+'|'+si+'"'+(s.done?" disabled":"")+'></span></label>').join("")+(fl?'<span class="preview-flag small">⚠ '+esc(fl)+'</span>':"")+'</div>';
+}
+function applyDate(t,si,v){
+  if(!v)return;
+  if(si===0){const delta=Math.round((parseD(v)-parseD(t.steps[0].date))/864e5);moveSteps(t.steps,0,delta)}
+  else if(!t.steps[si].done){const s=t.steps[si],pv=t.steps[si-1];
+    /* se a etapa anterior já está atrasada, empurrar esta para frente é consequência, não um novo atraso */
+    if(pv&&pv.orig&&pv.date>pv.orig&&v>s.date&&(!s.orig||s.orig===s.date))s.orig=v;
+    s.date=v}
+  t.flag=flagOf(t);
+}
+let editing=null, editGroup=[], allPv=true, allEd=true;
+function applyToGroup(docs,src,ti,si,v){
+  const lbl=tLabel(src.tests[ti]);
+  const st=src.tests[ti].steps[si];if(!st)return;
+  for(const d of docs){if(d===src)continue;const t=(d.tests||[]).find(x=>tLabel(x)===lbl);if(!t||!t.steps[si]||t.steps[si].l!==st.l)continue;
+    if(si===0){if(t.steps[0].done)continue;const delta=Math.round((parseD(v)-parseD(t.steps[0].date))/864e5);moveSteps(t.steps,0,delta);t.flag=flagOf(t)}
+    else applyDate(t,si,v);}
+}
+function groupKey(p){return p.remessa||[p.entrada,p.tipo,p.cultura,p.especie||""].join("|")}
+document.addEventListener("change",e=>{
+  if(e.target.id==="p-all"){allPv=e.target.checked;return}
+  if(e.target.id==="ed-all"){allEd=e.target.checked;return}
+  const i=e.target.closest("[data-sd]");if(!i)return;
+  const [src,id,ti,si]=i.dataset.sd.split("|");
+  if(src==="pv"){const r=preview&&preview.find(x=>x.id===id);if(!r)return;applyDate(r.doc.tests[+ti],+si,i.value);
+    if(allPv)applyToGroup(preview.filter(x=>!x.skip).map(x=>x.doc),r.doc,+ti,+si,i.value);renderPreview()}
+  else if(src==="ed"&&editing){applyDate(editing.tests[+ti],+si,i.value);if(allEd)applyToGroup(editGroup,editing,+ti,+si,i.value);renderEdit()}
+});
+function openEdit(id){const p=protos.get(id);if(!p)return;editing=JSON.parse(JSON.stringify(p));
+  const gk=groupKey(p);editGroup=[editing].concat([...protos.values()].filter(x=>x._id!==id&&groupKey(x)===gk).map(x=>JSON.parse(JSON.stringify(x))));
+  editGroup.forEach(d=>(d.tests||[]).forEach(t=>t.steps.forEach(st=>{st.orig=st.orig||st.date})));if(view!=="entrada")setView("entrada");else renderEdit();setTimeout(()=>{const el=$("#e-edit");if(el&&el.scrollIntoView)el.scrollIntoView({block:"start"})},30)}
+function renderEdit(){
+  const el=$("#e-edit");if(!editing){el.innerHTML="";return}
+  const p=editing;
+  let h='<div class="panel form"><div class="bar"><h2>Editar '+esc(protoLabel(p))+'</h2><span class="small muted">'+esc(sub(p))+' · '+esc(p.tipo)+' · entrada '+br(p.entrada)+'</span><span class="spacer"></span><button class="btn" id="ed-cancel">Cancelar</button><button class="btn primary" id="ed-save">Salvar alterações</button></div>';
+  h+='<div class="tw"><table><tr>'+p.tests.map(t=>'<th>'+esc(tLabel(t))+'</th>').join("")+'</tr><tr>'+p.tests.map((t,ti)=>'<td>'+stepEditor(t,"ed|"+p._id+"|"+ti)+'</td>').join("")+'</tr></table></div><div class="bar">'+(editGroup.length>1?'<label class="check"><input type="checkbox" id="ed-all"'+(allEd?" checked":"")+'> Aplicar a mudança em toda a remessa ('+editGroup.length+' protocolos: '+esc(editGroup.map(protoLabel).sort(sortNum).join(", ").slice(0,120))+')</label>':'<span class="small muted">Este protocolo não tem outros na mesma remessa.</span>')+'</div><label class="check"><input type="checkbox" id="ed-fix"> Correção de planejamento (erro no lançamento): não contar como atraso/antecipação</label><p class="small muted" style="margin:0">Etapas já marcadas como feitas ficam travadas.</p></div>';
+  el.innerHTML=h;
+  $("#ed-cancel").onclick=()=>{editing=null;renderEdit()};
+  $("#ed-save").onclick=async()=>{
+    const main=editing;const docs=allEd?editGroup:[main];
+    if($("#ed-fix")&&$("#ed-fix").checked)docs.forEach(d=>(d.tests||[]).forEach(t=>t.steps.forEach(st=>{if(!st.done)st.orig=st.date})));
+    const changed=docs.filter(d=>JSON.stringify(d.tests)!==JSON.stringify((protos.get(d._id)||{}).tests));
+    editing=null;editGroup=[];
+    changed.forEach(d=>protos.set(d._id,d));render();
+    toast(changed.length>1?changed.length+" protocolos da remessa atualizados":protoLabel(main)+" atualizado");
+    await Promise.all(changed.map(d=>saveProto(d._id)))};
+}
+/* editar lançamento: carrega o protocolo de volta no formulário da Entrada */
+let editId=null;
+function endEditEntry(){editId=null;$("#e-editing").hidden=true;$("#e-title").textContent="Nova entrada";$("#e-nums").disabled=false;$("#e-calc").textContent="Calcular distribuição"}
+function loadEntry(id){
+  const p=protos.get(id);if(!p)return;
+  editId=id;preview=null;editing=null;
+  entry.tipo=p.reteste?"RET":(p.tipo==="BAS"?(p.rev?"REV":"BAS"):"VQ");entry.cult=p.cultura==="inverno"?"inverno":"soja";
+  const keys=[...new Set((p.tests||[]).map(t=>t.key))];
+  entry.off=new Set();entry.ret=new Set();
+  if(entry.tipo==="RET")keys.forEach(k=>entry.ret.add(k));
+  else SETS[(entry.tipo==="BAS"||entry.tipo==="REV"?"BAS":"VQ")+"|"+entry.cult].forEach(k=>{if(!keys.includes(k)&&k!=="vig_soja")entry.off.add(k)});
+  $("#e-date").value=p.entrada;
+  const first=(p.tests||[]).map(t=>t.steps[0]&&(t.steps[0].orig||t.steps[0].date)).filter(Boolean).sort()[0]||p.entrada;
+  $("#e-start").value=first<p.entrada?p.entrada:first;
+  $("#e-nums").value=p.numero;$("#e-nums").disabled=true;
+  VIG_M.forEach(m=>{$("#e-vig-"+m[0]).checked=(p.tests||[]).some(t=>t.key==="vig_soja"&&t.metodo===m[1])});
+  $("#e-cond").checked=!!p.tzCond;
+  const gs=(p.tests||[]).filter(t=>t.key.includes("germ"));
+  const mode=gs.some(t=>t.var)?"ambos":(p.semPre?"sp":"cp");
+  $("#e-sp-cp").checked=mode==="cp";$("#e-sp").checked=mode==="sp";$("#e-sp-ambos").checked=mode==="ambos";
+  setView("entrada");
+  if(p.especie){$("#e-esp").value=p.especie;renderEntrada()}
+  $("#e-title").textContent="Editar entrada "+protoLabel(p);
+  $("#e-editing").hidden=false;
+  $("#e-editing").innerHTML='Você está editando o protocolo <b>'+esc(protoLabel(p))+'</b>. Corrija o que precisar (espécie, testes, datas…), clique em <b>Recalcular</b> e depois em <b>Salvar</b>: o lançamento antigo é substituído. <button class="btn sm" id="e-edit-cancel">Cancelar edição</button>';
+  $("#e-calc").textContent="Recalcular";
+  $("#e-edit-cancel").onclick=()=>{endEditEntry();$("#e-nums").value="";preview=null;renderEntrada()};
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#e-filter").addEventListener("input",renderList);
+function renderList(){
+  const f=$("#e-filter").value.trim();
+  let arr=[...protos.values()];if(f)arr=arr.filter(p=>protoLabel(p).includes(f));
+  arr.sort((a,b)=>(b.entrada||"").localeCompare(a.entrada||"")||sortNum(protoLabel(b),protoLabel(a)));
+  const el=$("#e-list");
+  if(!arr.length){el.innerHTML='<div class="empty small">'+(f?"Nenhum protocolo com esse número.":"Os protocolos salvos aparecem aqui, com o andamento de cada teste.")+'</div>';return}
+  const shown=arr.slice(0,150);
+  el.innerHTML='<div class="tw"><table><tr><th>Protocolo</th><th>Entrada</th><th>Tipo</th><th>Cultura</th><th class="c">Etapas</th><th>Término previsto</th><th></th></tr>'+shown.map(p=>{
+    const all=(p.tests||[]).flatMap(t=>t.steps),d=all.filter(s=>s.done).length,end=all.reduce((m,s)=>s.date>m?s.date:m,"");
+    return '<tr><td class="num">'+esc(protoLabel(p))+'</td><td class="num">'+br(p.entrada)+'</td><td>'+esc(p.tipo)+(p.reteste?" · reteste "+esc((p.tests||[]).map(tLabel).join(", ")):"")+'</td><td>'+esc(sub(p))+'</td><td class="c"><span class="cell z">'+all.length+'</span></td><td class="num">'+(end?br(end):"")+'</td><td style="white-space:nowrap"><button class="btn sm" data-edit="'+esc(p._id)+'">Editar</button> <button class="btn sm danger" data-del="'+esc(p._id)+'">Excluir</button></td></tr>'}).join("")+'</table></div>'+(arr.length>150?'<p class="small muted">Mostrando 150 de '+arr.length+'. Use a busca.</p>':"");
+  $$("[data-edit]").forEach(b=>b.addEventListener("click",()=>loadEntry(b.dataset.edit)));
+  $$("[data-del]").forEach(b=>b.addEventListener("click",async()=>{
+    if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirmar";setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="Excluir"}},4000);return}
+    const id=b.dataset.del;protos.delete(id);render();toast(id+" excluído");
+    if(db){deleting.add(id);try{await db.collection("protocolos").doc(id).delete()}catch(e){toast("Não foi possível excluir no servidor")}finally{setTimeout(()=>deleting.delete(id),5000)}}
+  }));
+}
+
+/* ---------- semana ---------- */
+let semSel=null;
+function renderSemana(){
+  const days=[0,1,2,3,4,5,6].map(i=>addDays(week,i));
+  $("#sem-label").textContent=br(days[0])+" a "+br(days[6]);
+  const L=buildLoad();
+  let h='<div class="tw"><table><tr><th>Atividade</th>'+days.map(d=>'<th class="c">'+WD[dow(d)]+' '+br(d)+(isWork(d)?"":" <span class=muted>·</span>")+'</th>').join("")+'</tr>';
+  let any=false;
+  for(const sk of SALA_ORDER){
+    const pools=Object.keys(POOLS).filter(p=>POOLS[p].s===sk&&days.some(d=>L.get(p+"|"+d)));
+    if(!pools.length)continue;any=true;
+    h+='<tr class="salarow" data-s="'+SC[sk]+'"><td colspan="8">'+SALAS[sk]+'</td></tr>';
+    for(const p of pools){
+      h+='<tr><td>'+esc(POOLS[p].l)+'</td>'+days.map(d=>{const c=cap(p,d);const u=L.get(p+"|"+d)||0,ug=L.get(ck(p)+"|"+d)||0;if(!u)return '<td class="c"><span class="cell z">–</span></td>';const cls=c==null?"":ug>c?"bad":ug===c?"warn":"ok";return '<td class="c"><button class="cell cbtn '+cls+(semSel===p+"|"+d?" sel":"")+'" data-cell="'+p+'|'+d+'" title="Ver protocolos">'+u+(c!=null&&!hideCap(p)?"/"+c:"")+'</button></td>'}).join("")+'</tr>';
+    }
+  }
+  h+='</table></div>';
+  if(any&&semSel){const [sp,sd]=semSel.split("|");const its=itemsOn(sd).filter(i=>i.s.p===sp).sort((a,b)=>sortNum(protoLabel(a.p),protoLabel(b.p)));
+    if(its.length&&POOLS[sp])h+='<div class="panel form" id="sem-detail"><div class="bar"><h3>'+esc(POOLS[sp].l)+' · '+WD[dow(sd)]+' '+br(sd)+'</h3><span class="pill">'+its.length+' protocolos</span><span class="spacer"></span><button class="btn sm" id="sem-close">Fechar</button></div><div class="chips">'+its.map(i=>chip(i)).join("")+'</div><p class="small muted" style="margin:0">Toque no número para editar as datas; +1 adia aquele teste em um dia.</p></div>';}
+  $("#sem-body").innerHTML=any?'<p class="small muted" style="margin:0 0 8px">Toque em um número para ver os protocolos.</p>'+h:'<div class="empty">Nenhuma atividade planejada nesta semana.</div>';
+  $$("#sem-body [data-cell]").forEach(b=>b.onclick=()=>{semSel=semSel===b.dataset.cell?null:b.dataset.cell;renderSemana();const el=$("#sem-detail");if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"})});
+  const cl=$("#sem-close");if(cl)cl.onclick=()=>{semSel=null;renderSemana()};
+}
+
+/* ---------- relatório ---------- */
+function repItems(d){
+  const out=[];
+  for(const p of protos.values())(p.tests||[]).forEach((t,ti)=>t.steps.forEach((st,si)=>{const o=st.orig||st.date;
+    if(st.date===d){out.push({p,t,ti,s:st,si,kind:o===d?"plan":(o>d?"antec":"atras")})}
+    else if(o===d&&st.date>d){out.push({p,t,ti,s:st,si,kind:"plan"})}}));
+  return out;
+}
+function baseData(d){
+  const m=new Map();
+  repItems(d).forEach(i=>{const sk=(POOLS[i.s.p]||{}).s;if(!sk)return;const k=actName(i);
+    if(!m.has(k))m.set(k,{sk,plan:0,antec:0,atras:0,moved:0});const o=m.get(k);o[i.kind]++;if(i.kind==="plan"&&i.s.date>d)o.moved++});
+  return m;
+}
+/* pendências: o que ficou abaixo da meta num dia com Real digitado segue para o próximo dia com relatório */
+let carryCache=null;
+/* Real automático: conta as baixas (✔ Concluir) dos analistas pelo dia em que foram dadas; o que a RT digitar substitui */
+let autoCache=null;
+function locDay(iso){const x=new Date(iso);if(isNaN(x))return "";return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+function buildAuto(){const A={};for(const p of protos.values())(p.tests||[]).forEach(t=>(t.steps||[]).forEach(st=>{if(!st.done||!st.doneAt||!(POOLS[st.p]||{}).s)return;const d=locDay(st.doneAt);if(!d)return;const k=actName({p,t,s:st});(A[d]=A[d]||{})[k]=(A[d][k]||0)+1}));return A}
+function realVals(d){const man=(reais[d]||{}).vals||{},a=(autoCache||(autoCache=buildAuto()))[d],v={},auto={};
+  if(a){baseData(d).forEach((o,k)=>{v[k]=0;auto[k]=1});Object.keys(a).forEach(k=>{v[k]=a[k];auto[k]=1})}
+  Object.keys(man).forEach(k=>{if(man[k]!==""&&man[k]!==null&&man[k]!==undefined){v[k]=man[k];delete auto[k]}});return{vals:v,auto}}
+/* justificativas dos analistas (✖ Não realizado na Programação do dia) */
+function analJust(d){const L=[];for(const p of protos.values())(p.tests||[]).forEach(t=>(t.steps||[]).forEach(st=>{if(st.date===d&&st.naoReal)L.push({n:String(p.numero),e:p.especie||"",k:actName({p,t,s:st}),nv:st.naoReal,done:!!st.done,doneAt:st.doneAt||"",by:st.doneBy||""})}));return L.sort((a,b)=>sortNum(a.n,b.n))}
+function semJust(d){if(d>=todayStr())return 0;let n=0;for(const p of protos.values())(p.tests||[]).forEach(t=>(t.steps||[]).forEach(st=>{if(st.date===d&&!st.done&&!st.naoReal&&(POOLS[st.p]||{}).s)n++}));return n}
+function hasReal(d){const v=realVals(d).vals;return Object.keys(v).length>0}
+function carryState(){
+  if(carryCache)return carryCache;autoCache=buildAuto();
+  const anchors=[...new Set(Object.keys(reais).concat(Object.keys(autoCache)))].filter(hasReal).sort();const pend=new Map(),inMap={};
+  const snap=()=>new Map([...pend].map(([k,v])=>[k,{...v}]));
+  for(const D of anchors){
+    inMap[D]=snap();const base=baseData(D),vals=realVals(D).vals;
+    new Set([...base.keys(),...pend.keys()]).forEach(k=>{const b=base.get(k)||{plan:0,antec:0,atras:0,moved:0,sk:(pend.get(k)||{}).sk};
+      const v=vals[k];if(v===undefined||v===null||v==="")return;
+      const meta=b.plan+b.antec+b.atras+((pend.get(k)||{}).n||0);const rem=Math.max(0,meta-Number(v)-b.moved);
+      if(rem>0)pend.set(k,{n:rem,sk:b.sk});else pend.delete(k)});
+  }
+  if(anchors.length){const last=anchors[anchors.length-1],hoje=todayStr();let L;
+    if(hoje>last)L=hoje;else{L=addDays(last,1);let g=0;while(!isWork(L)&&g++<7)L=addDays(L,1)}
+    if(!inMap[L])inMap[L]=snap();}
+  return carryCache=inMap;
+}
+function repData(d){
+  const base=baseData(d),carry=carryState()[d]||new Map();const rows=[];
+  carry.forEach((c,k)=>{if(!base.has(k))base.set(k,{sk:c.sk,plan:0,antec:0,atras:0,moved:0});const o=base.get(k);o.atras+=c.n;o.carry=c.n});
+  const RV=realVals(d),man=RV.vals;
+  for(const sk of SALA_ORDER){
+    const acts=[...base.entries()].filter(([k,o])=>o.sk===sk).sort((a,b)=>a[0].localeCompare(b[0],"pt"));if(!acts.length)continue;
+    acts.forEach(([k,o])=>{o.meta=o.plan+o.antec+o.atras;o.manual=man[k]!==undefined&&man[k]!==null&&man[k]!=="";o.real=o.manual?Number(man[k]):0;o.auto=!!RV.auto[k]});
+    rows.push({sk,acts});
+  }
+  const sum=f=>rows.reduce((t,r)=>t+r.acts.reduce((u,[k,o])=>u+(o[f]||0),0),0);
+  return {rows,plan:sum("plan"),antec:sum("antec"),atras:sum("atras"),carry:sum("carry"),meta:sum("meta"),real:sum("real"),late:0};
+}
+let relMode="dia";
+$$("#rel-mode button").forEach(b=>b.addEventListener("click",()=>{relMode=b.dataset.v;$$("#rel-mode button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderRel()}));
+function weekData(ini){
+  const days=[0,1,2,3,4,5,6].map(i=>addDays(ini,i));
+  const sec=new Map();let plan=0,meta=0,real=0,diasComReal=0;const justs=[];
+  const porDia=[];let carryTot=0;
+  days.forEach(d=>{const r=repData(d);const jj=(reais[d]||{}).just||{};let tem=false;porDia.push({d,plan:r.plan,meta:r.meta,antec:r.antec,atras:r.atras,real:r.real,temReal:r.rows.some(sr=>sr.acts.some(([k,o])=>o.manual)),late:d<=todayStr()?(r.carry||0):0});carryTot+=d<=todayStr()?(r.carry||0):0;
+    r.rows.forEach(sr=>{if(!sec.has(sr.sk))sec.set(sr.sk,{plan:0,real:0,late:0,ok:0});const o2=sec.get(sr.sk);
+      sr.acts.forEach(([k,o])=>{o2.plan+=o.plan;plan+=o.plan;o2.meta=(o2.meta||0)+o.meta;meta+=o.meta;if(o.manual){tem=true;o2.real+=o.real;real+=o.real;if(o.real<o.meta)justs.push({d,k,falta:o.meta-o.real,txt:jj[k]||""})}})});
+    if(tem)diasComReal++});
+  let ok=0,late=0,early=0,diasAtraso=0;const lateAct=new Map();
+  const hoje=todayStr();
+  for(const p of protos.values())(p.tests||[]).forEach((t,ti)=>t.steps.forEach((st,si)=>{if(st.date<days[0]||st.date>days[6]||st.date>hoje)return;const sk=(POOLS[st.p]||{}).s;const o2=sec.get(sk)||(sec.set(sk,{plan:0,real:0,late:0,ok:0}),sec.get(sk));
+    const dl=st.orig&&st.date>st.orig?Math.round((parseD(st.date)-parseD(st.orig))/864e5):0;
+    if(st.orig&&st.date<st.orig)early++;
+    if(dl>0){const pd=porDia.find(x=>x.d===st.date);if(pd)pd.late++;late++;diasAtraso+=dl;o2.late++;const k=actName({p,t,s:st});const a=lateAct.get(k)||{n:0,dias:0};a.n++;a.dias+=dl;lateAct.set(k,a)}else{ok++;o2.ok++}}));
+  late+=carryTot;
+  return {days,porDia,sec,plan,meta,real,diasComReal,justs,ok,late,early,diasAtraso,lateAct};
+}
+/* ---- recebimento da semana ---- */
+const RC_CAT=[["vq_soja","Prévia soja"],["vq_inv","Prévia inverno"],["bas_soja","Definitiva soja"],["bas_inv","Definitiva inverno"],["ret","Retestes"]];
+function recebData(ini){
+  const days=[0,1,2,3,4,5,6].map(i=>addDays(ini,i));const cat={},porDia=days.map(d=>({d,c:{}})),esp=new Map();RC_CAT.forEach(([k])=>cat[k]=0);
+  for(const p of protos.values()){if(!p.entrada||p.entrada<days[0]||p.entrada>days[6])continue;
+    const k=p.reteste?"ret":(p.tipo==="BAS"?"bas_":"vq_")+(p.cultura==="inverno"?"inv":"soja");cat[k]++;
+    const pd=porDia.find(x=>x.d===p.entrada);pd.c[k]=(pd.c[k]||0)+1;
+    if(!p.reteste&&p.cultura==="inverno"){const e=p.especie||"Inverno";esp.set(e,(esp.get(e)||0)+1)}}
+  const novos=cat.vq_soja+cat.vq_inv+cat.bas_soja+cat.bas_inv;
+  return {days,cat,porDia,esp,novos,total:novos+cat.ret};
+}
+function renderRelReceb(){
+  const w=recebData(monday(day));
+  let h='<div class="rep-h"><div class="t">LAS · Recebimento de amostras</div><div class="d">Semana de '+br(w.days[0])+' a '+brFull(w.days[6])+'</div></div>';
+  h+='<div class="rep-kpi"><div><b>'+w.novos+'</b><span>Amostras novas</span></div><div><b>'+w.cat.ret+'</b><span>Retestes</span></div><div><b>'+w.total+'</b><span>Total</span></div></div>';
+  if(!w.total){h+='<div class="empty" style="border:0;border-radius:0">Nenhuma entrada nesta semana.</div>'}
+  else{
+    const mx=Math.max(1,...RC_CAT.map(([k])=>w.cat[k]));
+    let esp='';if(w.esp.size){esp='<div class="rep-sec">Inverno por espécie</div><table>'+[...w.esp.entries()].sort((a,b)=>b[1]-a[1]).map(([e,n])=>'<tr><td>'+esc(e)+'</td><td class="c num">'+n+'</td></tr>').join("")+'</table>'}
+    h+='<div class="rc-grid"><div><div class="rep-sec">Por tipo</div><table>'+RC_CAT.map(([k,l])=>'<tr><td>'+l+'</td><td style="width:45%"><div class="rc-bar" style="width:'+Math.round(w.cat[k]/mx*100)+'%"></div></td><td class="c num">'+(w.cat[k]?'<b>'+w.cat[k]+'</b>':'0')+'</td></tr>').join("")+'</table>'+esp+'</div><div>';
+    const cols=RC_CAT.filter(([k])=>w.cat[k]);
+    h+='<div class="rep-sec">Por dia de entrada</div><table><tr><th>Dia</th>'+cols.map(([k,l])=>'<th class="c">'+l.replace("Retestes","Ret.")+'</th>').join("")+'<th class="c">Total</th></tr>';
+    w.porDia.forEach(x=>{const t=cols.reduce((a,[k])=>a+(x.c[k]||0),0);if(!t)return;h+='<tr><td>'+WD[dow(x.d)]+' '+br(x.d)+'</td>'+cols.map(([k])=>'<td class="c num">'+(x.c[k]||'')+'</td>').join("")+'<td class="c num"><b>'+t+'</b></td></tr>'});
+    h+='<tr class="rc-tot"><td>Total</td>'+cols.map(([k])=>'<td class="c num">'+w.cat[k]+'</td>').join("")+'<td class="c num">'+w.total+'</td></tr></table></div></div>';
+  }
+  h+='<div class="foot">Contagem pela data de entrada lançada em cada protocolo · Sementes Tormenta · LAS</div>';
+  $("#rep").innerHTML=h;
+}
+function recebText(){const w=recebData(monday(day));
+  let t="*LAS · Recebimento de amostras — "+br(w.days[0])+" a "+brFull(w.days[6])+"*\n";
+  RC_CAT.forEach(([k,l])=>{if(w.cat[k])t+="• "+l+": "+w.cat[k]+"\n"});
+  t+="Total: "+w.total+" ("+w.novos+" novas"+(w.cat.ret?" + "+w.cat.ret+" retestes":"")+")\n";
+  if(w.esp.size){t+="\n*Inverno por espécie*\n";[...w.esp.entries()].sort((a,b)=>b[1]-a[1]).forEach(([e,n])=>{t+="• "+e+": "+n+"\n"})}
+  return t}
+/* ---- plantios da semana (testes implementados) ---- */
+const PL_LINHAS=[["Germinação · Plantio","Germinação soja","germ"],["Germinação inverno · Plantio","Germinação inverno","germ"],["Definitiva soja · Germinação · Plantio","Germinação Definitiva soja","germ"],["Definitiva inverno · Germinação · Plantio","Germinação Definitiva inverno","germ"],["Vigor · Plantio","Vigor","vig"],["Canteiro · Plantio","Canteiro soja","cant"],["Canteiro inverno · Plantio","Canteiro inverno","cant"]];
+const PL_GRP={germ:"Germinação",vig:"Vigor",cant:"Canteiro"};
+function plantiosData(ini){
+  carryCache=null;
+  const days=[0,1,2,3,4,5,6].map(i=>addDays(ini,i));
+  const lin=new Map(PL_LINHAS.map(l=>[l[0],{nome:l[1],g:l[2],plan:0,real:0}]));
+  const porDia=days.map(d=>({d,temReal:false,germ:{meta:0,real:0},vig:{meta:0,real:0},cant:{meta:0,real:0}}));
+  let pend=0;
+  days.forEach((d,ix)=>{const r=repData(d);r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>{const l=lin.get(k);if(!l)return;
+    l.plan+=o.plan;const c=porDia[ix][l.g];c.meta+=o.meta;if(o.manual){l.real+=o.real;c.real+=o.real;porDia[ix].temReal=true}}))});
+  const tot={plan:0,real:0};const grp={germ:{plan:0,real:0},vig:{plan:0,real:0},cant:{plan:0,real:0}};
+  lin.forEach(l=>{tot.plan+=l.plan;tot.real+=l.real;grp[l.g].plan+=l.plan;grp[l.g].real+=l.real});
+  return {days,lin,porDia,tot,grp};
+}
+function renderRelPlantios(){
+  const w=plantiosData(monday(day));const pc=(r,p)=>p?Math.round(r/p*100)+'%':'–';
+  let h='<div class="rep-h"><div class="t">LAS · Implantação de Testes</div><div class="d">'+br(w.days[0])+' a '+brFull(w.days[6])+'</div></div>';
+  h+='<div class="rep-kpi"><div><b>'+w.tot.plan+'</b><span>Planejado</span></div><div><b>'+w.tot.real+'</b><span>Implantado</span></div><div><b>'+pc(w.tot.real,w.tot.plan)+'</b><span>Cumprido</span></div></div>';
+  {const gv=w.grp.germ.real+w.grp.vig.real,ct=w.grp.cant.real,mx=Math.max(gv,ct,1);
+  h+='<div class="plchart" role="img" aria-label="Germinação e vigor: '+gv+'; emergência em canteiro: '+ct+'"><div class="plbar"><b class="num">'+gv+'</b><i class="gv" style="height:'+Math.max(2,Math.round(gv/mx*110))+'px"></i><span>Germinação / Vigor</span></div><div class="plbar"><b class="num">'+ct+'</b><i class="ct" style="height:'+Math.max(2,Math.round(ct/mx*110))+'px"></i><span>Emergência em Canteiro</span></div></div><div class="pltot">TOTAL '+w.tot.real+' TESTES IMPLANTADOS</div>';}
+  if(!w.tot.plan&&!w.tot.real){h+='<div class="empty" style="border:0;border-radius:0">Nenhum plantio planejado nesta semana.</div>'}
+  else{
+    h+='<div class="rep-sec">Por teste</div><table><tr><th>Teste</th><th class="c">Plan.</th><th class="c">Implant.</th><th class="c">%</th></tr>';
+    w.lin.forEach(l=>{if(!l.plan&&!l.real)return;h+='<tr><td>'+esc(l.nome)+'</td><td class="c num">'+l.plan+'</td><td class="c num">'+l.real+'</td><td class="c num">'+pc(l.real,l.plan)+'</td></tr>'});
+    h+='</table><div class="rep-sec">Por dia (implantado / meta do dia)</div><table><tr><th>Dia</th><th class="c">Germ.</th><th class="c">Vigor</th><th class="c">Canteiro</th></tr>';
+    w.porDia.forEach(x=>{if(!(x.germ.meta+x.vig.meta+x.cant.meta+x.germ.real+x.vig.real+x.cant.real))return;const cel=c=>c.meta||c.real?(x.temReal?c.real:'–')+'/'+c.meta:'';
+      h+='<tr><td>'+WD[dow(x.d)]+' '+br(x.d)+'</td><td class="c num">'+cel(x.germ)+'</td><td class="c num">'+cel(x.vig)+'</td><td class="c num">'+cel(x.cant)+'</td></tr>'});
+    h+='</table>';
+  }
+  h+='<div class="foot">Implantado = Real digitado nos relatórios diários · A meta do dia inclui plantios atrasados de dias anteriores · Sementes Tormenta · LAS</div>';
+  $("#rep").innerHTML=h;
+}
+function plantiosText(){const w=plantiosData(monday(day));
+  let t="*LAS · Implantação de Testes — "+br(w.days[0])+" a "+brFull(w.days[6])+"*\n";
+  t+="TOTAL "+w.tot.real+" TESTES IMPLANTADOS (planejado: "+w.tot.plan+")\nGerminação / Vigor: "+(w.grp.germ.real+w.grp.vig.real)+" · Emergência em Canteiro: "+w.grp.cant.real+"\n\n";
+  w.lin.forEach(l=>{if(!l.plan&&!l.real)return;t+="• "+l.nome+": "+l.real+"/"+l.plan+"\n"});
+  t+="\n*Por dia*\n";w.porDia.forEach(x=>{const tr=x.germ.real+x.vig.real+x.cant.real,tm=x.germ.meta+x.vig.meta+x.cant.meta;if(!tm&&!tr)return;t+="• "+WD[dow(x.d)]+" "+br(x.d)+": "+(x.temReal?tr:"–")+"/"+tm+"\n"});
+  return t}
+function renderRelSemana(){
+  const ini=monday(day),w=weekData(ini);
+  const pct=w.plan?Math.round(w.real/w.plan*100):0,pOk=(w.ok+w.late)?Math.round(w.ok/(w.ok+w.late)*100):100;
+  let h='<div class="rep-h"><div class="t">LAS · Relatório semanal</div><div class="d">'+br(w.days[0])+' a '+brFull(w.days[6])+'</div></div>';
+  h+='<div class="rep-kpi"><div><b>'+w.plan+'</b><span>Planejado</span></div><div><b>'+w.real+'</b><span>Realizado</span></div><div><b>'+pct+'%</b><span>Cumprido</span></div></div>';
+  h+='<div class="rep-kpi"><div><b>'+w.ok+'</b><span>No prazo ('+pOk+'%)</span></div><div><b>'+w.early+'</b><span>Antecipadas</span></div><div><b>'+w.late+'</b><span>Com atraso</span></div></div>';
+  if(!w.plan&&!(w.ok+w.late)){h+='<div class="empty" style="border:0;border-radius:0">Nada planejado nesta semana.</div>'}
+  else{
+    h+='<div class="rep-sec">Por dia</div><table><tr><th>Dia</th><th class="c">Plan.</th><th class="c">Real</th><th class="c">%</th><th class="c">Atraso</th></tr>';
+    w.porDia.forEach(x=>{if(!x.plan&&!x.meta&&!x.real)return;const pc=x.temReal&&x.meta?Math.round(x.real/x.meta*100)+'%':'–';
+      h+='<tr><td>'+WD[dow(x.d)]+' '+br(x.d)+'</td><td class="c num">'+x.plan+(x.antec||x.atras?'<span class="muted small"> +'+(x.antec+x.atras)+'</span>':'')+'</td><td class="c num">'+(x.temReal?x.real:'–')+'</td><td class="c num">'+pc+'</td><td class="c num">'+(x.late?'<b>'+x.late+'</b>':'0')+'</td></tr>'});
+    h+='</table><div class="rep-sec">Por seção</div>';
+    h+='<table><tr><th>Seção</th><th class="c">Plan.</th><th class="c">Real</th><th class="c">No prazo</th><th class="c">Atraso</th></tr>';
+    SALA_ORDER.forEach(sk=>{const o=w.sec.get(sk);if(!o||(!o.plan&&!o.ok&&!o.late))return;h+='<tr><td>'+esc(SALAS[sk].replace("Sala Seca · ","Seca · "))+'</td><td class="c num">'+o.plan+'</td><td class="c num">'+o.real+'</td><td class="c num">'+o.ok+'</td><td class="c num">'+(o.late?'<b>'+o.late+'</b>':'0')+'</td></tr>'});
+    h+='</table>';
+    if(w.lateAct.size){h+='<div class="rep-sec">Atrasos por atividade</div><table>';[...w.lateAct.entries()].sort((a,b)=>b[1].n-a[1].n).forEach(([k,a])=>{h+='<tr><td>'+esc(k)+'</td><td class="c num">'+a.n+' etapa(s)</td><td class="c num">média '+(Math.round(a.dias/a.n*10)/10)+' dia(s)</td></tr>'});h+='</table>'}
+    if(w.justs.length){h+='<div class="rep-sec">Justificativas</div><ul class="rep-just">'+w.justs.map(j=>'<li><b>'+br(j.d)+' · '+esc(j.k)+'</b> (faltaram '+j.falta+')'+(j.txt?': '+esc(j.txt):': <i>sem justificativa</i>')+'</li>').join("")+'</ul>'}
+  }
+  h+='<div class="foot">Real preenchido em '+w.diasComReal+' de 7 dias · No prazo/atraso contam só etapas até hoje · Atraso = etapa feita depois da data planejada no lançamento; antecipadas contam como no prazo · Sementes Tormenta · LAS</div>';
+  $("#rep").innerHTML=h;
+}
+function weekText(){carryCache=null;const ini=monday(day),w=weekData(ini);
+  let t="*LAS · Relatório semanal — "+br(w.days[0])+" a "+brFull(w.days[6])+"*\n";
+  t+="Planejado: "+w.plan+" · Realizado: "+w.real+(w.plan?" ("+Math.round(w.real/w.plan*100)+"%)":"")+"\n";
+  t+="Etapas no prazo: "+w.ok+" (antecipadas: "+w.early+") · Com atraso: "+w.late+"\n";
+  t+="\n*Por dia*\n";w.porDia.forEach(x=>{if(!x.plan&&!x.meta&&!x.real)return;t+="• "+WD[dow(x.d)]+" "+br(x.d)+": "+(x.temReal?x.real:"–")+"/"+x.meta+(x.late?" · "+x.late+" com atraso":"")+"\n"});
+  t+="\n*Por seção*";
+  SALA_ORDER.forEach(sk=>{const o=w.sec.get(sk);if(!o||(!o.plan&&!o.ok&&!o.late))return;t+="\n_"+SALAS[sk]+"_: "+o.real+"/"+o.plan+" realizados · "+o.late+" com atraso"});
+  if(w.lateAct.size){t+="\n\n*Atrasos*\n";w.lateAct.forEach((a,k)=>{t+="• "+k+": "+a.n+" (média "+(Math.round(a.dias/a.n*10)/10)+" dia)\n"})}
+  if(w.justs.length){t+="\n*Justificativas*\n";w.justs.forEach(j=>{t+="• "+br(j.d)+" "+j.k+" (faltaram "+j.falta+"): "+(j.txt||"sem justificativa")+"\n"})}
+  return t}
+/* capacidade da frente (por dia) para a atividade, na safra atual; null = não entra na conta */
+function capOf(sk,k){const sf=cfg.safra==="soja"?"soja":"inverno";if((k.includes("inverno")?"inverno":"soja")!==sf)return null;
+  const ok=/Pureza|DOSN/.test(k)||k.startsWith("PMS")||((sk==="umida"||sk==="cant")&&/(Plantio|Leitura|leitura|contagem|Arranquio)$/.test(k));
+  return ok?(sf==="soja"?(Number(cfg.capLabSoja)||20):(Number(cfg.capLab)||15)):null}
+function frontOf(sk,k){if(capOf(sk,k)==null)return null;if(/Pureza|DOSN/.test(k))return "Pureza/DOSN";if(k.startsWith("PMS"))return "PMS";
+  const tipo=/Plantio$/.test(k)?"plantio":"leitura";return (sk==="cant"?"Canteiro · ":"Sala Úmida · ")+tipo}
+function renderRel(){
+  carryCache=null;$("#rep").classList.add("land");
+  $("#rel-help").textContent=relMode==="semana"?"Resumo da semana (segunda a domingo) do dia escolhido, montado a partir dos relatórios diários e das mudanças de data. Tire o print ou copie o texto.":"O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). As justificativas que os analistas escrevem em ✖ Não realizado aparecem no fim do quadro. Depois tire o print deste cartão e envie pelo WhatsApp.";
+  if(relMode==="receb"){$("#rel-help").textContent="Amostras recebidas na semana (segunda a domingo), contadas pela data de entrada de cada protocolo. Retestes aparecem à parte. Tire o print ou copie o texto.";return renderRelReceb()}
+  if(relMode==="plantios"){$("#rel-help").textContent="Testes implementados na semana (segunda a domingo): plantios de germinação, vigor e canteiro, com base no Real digitado nos relatórios diários. Tire o print ou copie o texto.";return renderRelPlantios()}
+  if(relMode==="semana")return renderRelSemana();
+  const r=repData(day);
+  const pct=r.meta?Math.round(r.real/r.meta*100):0;
+  const showA=r.antec>0,showT=r.atras>0,nc=3+(showA?1:0)+(showT?1:0)+3;
+  let h='<div class="rep-h"><div class="t">LAS · Planejado × Real</div><div class="d">'+WD[dow(day)]+', '+brFull(day)+'</div></div>';
+  h+='<div class="rep-kpi"><div><b>'+r.plan+'</b><span>Planejado</span></div><div><b>'+r.real+'</b><span>Real</span></div><div><b>'+pct+'%</b><span>Cumprido</span></div></div>';
+  {const sf=cfg.safra==="soja"?"soja":"inverno",capL=sf==="soja"?(Number(cfg.capLabSoja)||20):(Number(cfg.capLab)||15),cult=k=>(k.includes("inverno")?"inverno":"soja")===sf;
+  const G=[["Sala Seca · Pureza/DOSN",(sk,k)=>/Pureza|DOSN/.test(k)],["Sala Seca · PMS",(sk,k)=>k.startsWith("PMS")],["Sala Úmida · Plantio",(sk,k)=>sk==="umida"&&/Plantio$/.test(k)],["Sala Úmida · Leitura",(sk,k)=>sk==="umida"&&/(Leitura|contagem)$/.test(k)],["Canteiro · Plantio",(sk,k)=>sk==="cant"&&/Plantio$/.test(k)],["Canteiro · Leitura",(sk,k)=>sk==="cant"&&/(leitura|Leitura|Arranquio)$/.test(k)]];
+  const cg=G.map(([l,f])=>{let real=0,tem=false;r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>{if(f(sr.sk,k)&&cult(k)&&o.manual){real+=o.real;tem=true}}));return {l,real,tem}});
+  const totR=cg.reduce((a,c)=>a+c.real,0),totC=capL*G.length;
+  if(cg.some(c=>c.tem)){
+    h+='<div class="rep-sec">Capacidade operacional ('+sf+') · laboratório: '+Math.round(totR/totC*100)+'%</div><div class="capg">'+cg.map(c=>'<div><b>'+(c.tem?Math.round(c.real/capL*100)+'%':'–')+'</b><span>'+c.l.replace('Sala Seca · ','Seca · ').replace('Sala Úmida · ','Úmida · ')+'</span></div>').join("")+'</div>';
+  }}
+  if(showA||showT)h+='<div class="rep-note">'+(showA?'+'+r.antec+' antecipada(s) de dias seguintes':'')+(showA&&showT?' · ':'')+(showT?'+'+r.atras+' pendente(s)/atrasada(s) de dias anteriores':'')+' · meta do dia: '+r.meta+'</div>';
+  if(!r.meta)h+='<div class="empty" style="border:0;border-radius:0">Nada planejado para este dia.</div>';
+  else{
+    const FT={};r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>{const f=frontOf(sr.sk,k);if(!f)return;const t=FT[f]||(FT[f]={real:0,n:0,tem:false,plan:0,atras:0,antec:0});t.n++;t.plan+=o.plan;t.atras+=o.atras||0;t.antec+=o.antec||0;if(o.manual){t.real+=o.real;t.tem=true}}));
+    const capCell=u=>u==null?'–':'<span class="cell '+(u>100?'bad':u>=80?'warn':'ok')+'">'+u+'%</span>';
+    /* Pureza/DOSN do BAS vai junto da Pureza/DOSN da VQ (mesma bancada, mesma capacidade) */
+    const disp=r.rows.map(s=>({sk:s.sk,acts:s.acts.slice()}));
+    {const bs=disp.find(s=>s.sk==="bas");const bp=bs?bs.acts.filter(([k])=>/Pureza|DOSN/.test(k)):[];
+     if(bp.length){bs.acts=bs.acts.filter(([k])=>!/Pureza|DOSN/.test(k));let ps=disp.find(s=>s.sk==="pur");
+       if(!ps){ps={sk:"pur",acts:[]};const i=disp.findIndex(s=>SALA_ORDER.indexOf(s.sk)>SALA_ORDER.indexOf("pur"));disp.splice(i<0?disp.length:i,0,ps)}
+       ps.acts=ps.acts.concat(bp)}}
+    for(let i=disp.length-1;i>=0;i--)if(!disp[i].acts.length)disp.splice(i,1);
+    const lab=(sk,k)=>sk==="pur"?(k.startsWith("Definitiva")?"Definitiva "+(k.includes("soja")?"soja":"inverno"):"Prévia "+(k.includes("inverno")?"inverno":"soja")):k;
+    h+='<table><tr><th>Atividade</th><th class="c">Planejado</th>'+(showT?'<th class="c">Atras.</th>':'')+(showA?'<th class="c">Antec.</th>':'')+'<th class="c">Real</th><th class="c">Capacidade total</th><th class="c">Capacidade usada</th><th style="width:60px"></th></tr>';
+    for(const s of disp){h+='<tr class="salarow" data-s="'+SC[s.sk]+'"><td colspan="'+nc+'">'+SALAS[s.sk]+'</td></tr>';
+      for(const [ai,[k,o]] of s.acts.entries()){const cp=capOf(s.sk,k),fr=frontOf(s.sk,k),ft=fr?FT[fr]:null,nx=s.acts[ai+1],lastF=ft&&ft.n>1&&!s.acts.slice(ai+1).some(([k2])=>frontOf(s.sk,k2)===fr);
+        const up=cp&&ft&&ft.tem?Math.round(ft.real/cp*100):null;
+        h+='<tr><td>'+esc(lab(s.sk,k))+'</td><td class="c num">'+o.plan+'</td>'+(showT?'<td class="c num">'+(o.atras?'+'+o.atras:'')+'</td>':'')+(showA?'<td class="c num">'+(o.antec?'+'+o.antec:'')+'</td>':'')+'<td class="c"><input type="number" min="0" inputmode="numeric" class="realin num'+(o.auto?" auto":o.manual?" man":"")+'"'+(o.auto?' title="Automático: baixas dos analistas na Programação do dia. Digite para substituir; apague para voltar ao automático."':'')+'" id="ri-'+esc(s.sk)+'-'+esc(k).replace(/[^A-Za-z0-9]/g,"")+'" data-rk="'+esc(k)+'" value="'+(o.manual?o.real:"")+'" placeholder="–" aria-label="Real de '+esc(k)+'"></td><td class="c num">'+(cp&&ft.n===1?cp:'')+'</td><td class="c num">'+(cp&&ft.n===1?capCell(up):'')+'</td><td><div class="prog"><i style="width:'+(o.meta?Math.min(100,Math.round(o.real/o.meta*100)):0)+'%"></i></div></td></tr>';
+        if(lastF)h+='<tr class="rc-tot"><td>Total '+esc(fr)+'</td><td class="c num">'+ft.plan+'</td>'+(showT?'<td class="c num">'+(ft.atras?'+'+ft.atras:'')+'</td>':'')+(showA?'<td class="c num">'+(ft.antec?'+'+ft.antec:'')+'</td>':'')+'<td class="c num">'+(ft.tem?ft.real:'–')+'</td><td class="c num">'+cp+'</td><td class="c num">'+capCell(up)+'</td><td></td></tr>';
+      }}
+    h+='</table>';
+  }
+  {const J=analJust(day),sj=semJust(day);if(J.length||sj){h+='<div style="padding:10px 14px;border-top:2px solid #fdba74;background:#fff7ed"><div style="font-weight:700;color:#9a3412;margin-bottom:6px">Justificativas dos analistas ('+J.length+')</div>'+J.map(x=>'<div style="padding:5px 0;border-bottom:1px dashed #fed7aa;font-size:.9rem"><b class="num">'+esc(x.n)+'</b> <span class="muted">'+esc([x.e,x.k].filter(Boolean).join(" · "))+'</span><br>'+esc(x.nv.por||"")+': '+esc(x.nv.motivo||"")+' <span class="muted small">· '+(x.nv.status==="visto"?'RT ciente':'aguardando RT')+(x.done?' · concluído em '+brFull(locDay(x.doneAt))+(x.by?' por '+esc(x.by):''):' · atrasada')+'</span></div>').join("")+(sj?'<div class="small" style="margin-top:6px;color:#b91c1c">'+sj+' atividade(s) não concluída(s) sem justificativa.</div>':'')+'</div>'}}
+  h+='<div class="foot"><b>Capacidade usada</b> = Real ÷ capacidade total do dia (verde: com folga · amarelo: perto do limite · vermelho: acima da capacidade) · % cumprido = Real ÷ (planejado + antecipadas + atrasadas) · O que fica abaixo da meta entra como atrasado no próximo dia · Sementes Tormenta · LAS</div>';
+  $("#rep").innerHTML=h;
+  $$("#rep [data-rk]").forEach(inp=>inp.addEventListener("change",()=>saveReal(day,inp.dataset.rk,inp.value.trim())));
+  $$("#rep [data-jk]").forEach(ta=>{const fit=()=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};fit();ta.addEventListener("input",fit);ta.addEventListener("change",()=>saveJust(day,ta.dataset.jk,ta.value.trim()))});
+}
+const reais={};
+let realTimer=null;
+function saveJust(d,k,v){
+  const cur=JSON.parse(JSON.stringify(reais[d]||{vals:{}}));cur.just=cur.just||{};
+  if(v==="")delete cur.just[k];else cur.just[k]=v;reais[d]=cur;
+  clearTimeout(realTimer);realTimer=setTimeout(async()=>{if(!db)return;try{await db.doc("reais/"+d).set(reais[d]);toast("Justificativa salva")}catch(e){toast("Não foi possível salvar a justificativa")}},300);
+}
+function saveReal(d,k,v){
+  const cur=JSON.parse(JSON.stringify(reais[d]||{vals:{}}));cur.vals=cur.vals||{};
+  if(v==="")delete cur.vals[k];else cur.vals[k]=Math.max(0,Number(v)||0);
+  reais[d]=cur;renderRel();
+  clearTimeout(realTimer);realTimer=setTimeout(async()=>{if(!db)return;try{await db.doc("reais/"+d).set(reais[d])}catch(e){toast("Não foi possível salvar o Real")}},400);
+}
+$("#rel-copy").addEventListener("click",async()=>{
+  if(relMode==="receb"){try{await navigator.clipboard.writeText(recebText());toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}return}
+  if(relMode==="plantios"){try{await navigator.clipboard.writeText(plantiosText());toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}return}
+  if(relMode==="semana"){try{await navigator.clipboard.writeText(weekText());toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}return}
+  const r=repData(day);let t="*LAS · Planejado × Real — "+WD[dow(day)]+" "+brFull(day)+"*\n";
+  t+="Planejado: "+r.plan+(r.antec?" · +"+r.antec+" antecipadas":"")+(r.atras?" · +"+r.atras+" atrasadas":"")+"\nReal: "+r.real+(r.meta?" ("+Math.round(r.real/r.meta*100)+"%)":"")+"\n";
+  for(const s of r.rows){t+="\n_"+SALAS[s.sk]+"_\n";for(const [k,o] of s.acts){t+="• "+k+": "+o.real+"/"+o.meta+(o.antec?" (inclui "+o.antec+" antecipadas)":"")+(o.atras?" (inclui "+o.atras+" atrasadas)":"")+"\n";}}
+  {const J=analJust(day);if(J.length){t+="\n_Justificativas dos analistas_\n";J.forEach(x=>{t+="• "+x.n+" "+x.k+" — "+(x.nv.por||"")+": "+(x.nv.motivo||"")+(x.done?" (concluído "+brFull(locDay(x.doneAt))+")":" (atrasada)")+"\n"})}}
+  try{await navigator.clipboard.writeText(t);toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}
+});
+
+/* ---------- exportar ---------- */
+async function exportXls(de,ate){
+  carryCache=null;
+  if(!de||!ate||de>ate){toast("Escolha um período válido");return}
+  if(!window.XLSX){toast("Não foi possível carregar o gerador de Excel. Recarregue a página.");return}
+  if(!downloads){toast("Download indisponível nesta visualização");return}
+  const etapas=[["Protocolo","Remessa","Entrada","Tipo","Cultura","Espécie","Teste","Método","Etapa","Data","Dia","Seção","Data original","Dias de atraso"]];
+  const datas=new Set();
+  [...protos.values()].sort((a,b)=>sortNum(protoLabel(a),protoLabel(b))).forEach(p=>(p.tests||[]).forEach(t=>t.steps.forEach(st=>{
+    if(st.date<de||st.date>ate)return;datas.add(st.date);
+    etapas.push([protoLabel(p),p.remessa||"",brFull(p.entrada),p.tipo,p.cultura==="inverno"?"Inverno/Forrageiras":"Soja",p.especie||"",TEST_LABEL(t.key)+(p.reteste?" (reteste)":""),t.metodo||"",st.l,brFull(st.date),WD[dow(st.date)],SALAS[(POOLS[st.p]||{}).s]||"",st.orig?brFull(st.orig):"",st.orig&&st.date>st.orig?Math.round((parseD(st.date)-parseD(st.orig))/864e5):0])})));
+  const rel=[["Data","Dia","Seção","Atividade","Planejado","Atrasadas","Antecipadas","Real","% Cumprido","Justificativa"]];
+  const resumo=[["Data","Dia","Planejado","Atrasadas","Antecipadas","Real","% Cumprido"]];
+  [...datas].sort().forEach(d=>{const r=repData(d);const just=(reais[d]||{}).just||{};
+    r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>rel.push([brFull(d),WD[dow(d)],SALAS[sr.sk],k,o.plan,o.atras,o.antec,o.manual?o.real:"",o.manual&&o.meta?Math.round(o.real/o.meta*100)/100:"",o.manual&&o.real<o.meta?(analJust(d).filter(x=>x.k===k).map(x=>x.n+" "+(x.nv.por||"")+": "+(x.nv.motivo||"")).join(" | ")||just[k]||""):""])));
+    const temReal=r.rows.some(sr=>sr.acts.some(([k,o])=>o.manual));
+    resumo.push([brFull(d),WD[dow(d)],r.plan,r.atras,r.antec,temReal?r.real:"",temReal&&r.meta?Math.round(r.real/r.meta*100)/100:""])});
+  if(etapas.length===1){toast("Nada planejado nesse período");return}
+  const wb=XLSX.utils.book_new();
+  const mk=(rows,w,pctCol)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=w.map(x=>({wch:x}));ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length-1,c:rows[0].length-1}})};
+    if(pctCol!=null)for(let r=1;r<rows.length;r++){const c=ws[XLSX.utils.encode_cell({r,c:pctCol})];if(c&&c.t==="n")c.z="0%"}return ws};
+  XLSX.utils.book_append_sheet(wb,mk(resumo,[12,6,11,11,12,8,12],6),"Resumo diário");
+  XLSX.utils.book_append_sheet(wb,mk(rel,[12,6,40,38,11,11,12,8,12,50],8),"Planejado x Real");
+  XLSX.utils.book_append_sheet(wb,mk(etapas,[11,12,12,6,18,18,20,12,20,12,6,40,14,14]),"Protocolos e etapas");
+  const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  try{await downloads.save({filename:"LAS-planejamento_"+de+"_a_"+ate+".xlsx",data:new Blob([buf])});toast("Excel salvo")}
+  catch(e){if(!e||e.code==="declined")return;toast(e.code==="extension_not_enabled"?"Download de Excel indisponível nesta visualização":"Não foi possível baixar o Excel")}
+}
+$("#rel-xls").addEventListener("click",()=>{const ini=day.slice(0,8)+"01";const f=parseD(ini);f.setUTCMonth(f.getUTCMonth()+1);f.setUTCDate(0);exportXls(ini,fmtD(f))});
+
+/* ---------- configuração ---------- */
+function renderCfg(){
+  const el=$("#cfg-body");
+  let h='<div class="grid2"><div class="panel cfg-sec"><h2>Equipe por sala</h2>';
+  for(const sk of SALA_ORDER)h+='<label class="f">'+SALAS[sk]+'<input type="text" id="c-team-'+sk+'" value="'+esc(cfg.team[sk])+'" placeholder="Nomes separados por vírgula"></label>';
+  h+='<label class="f">Observação de apoio<input type="text" id="c-team-apoio" value="'+esc(cfg.team.apoio||"")+'"></label>';
+  h+='<label class="check"><input type="checkbox" id="c-sab"'+(cfg.sabado?" checked":"")+'> Sábado é dia útil</label><label class="check"><input type="checkbox" id="c-dom"'+(cfg.domingo?" checked":"")+'> Domingo é dia útil</label></div>';
+  h+='<div class="panel cfg-sec"><h2>Germinação de inverno</h2><div class="tw"><table><tr><th>Grupo</th><th>Pré-esfriamento (dias)</th></tr>'+["A","B","C"].map(g=>'<tr><td><b>'+g+'</b></td><td><input type="number" min="0" max="30" id="c-g-'+g+'" value="'+cfg.grupos[g]+'"></td></tr>').join("")+'</table></div><label class="f">Dias no germinador após a transferência<input type="number" min="1" max="40" id="c-gd" value="'+cfg.germDias+'" style="width:90px"></label></div></div>';
+  /* espécies */
+  h+='<div class="panel cfg-sec"><div class="bar"><h2>Espécies de inverno/forrageiras</h2><span class="spacer"></span><button class="btn sm" id="c-esp-add">Adicionar espécie</button></div><div class="tw"><table><tr><th>Nome</th><th>Grupo</th><th>Contagens da germinação (dias)</th><th></th></tr>'+cfg.especies.map((e,i)=>'<tr><td><input type="text" id="c-esp-n-'+i+'" data-esp="'+i+'" value="'+esc(e[0])+'"></td><td><select id="c-esp-g-'+i+'" data-espg="'+i+'">'+["A","B","C"].map(g=>'<option'+(e[1]===g?" selected":"")+'>'+g+'</option>').join("")+'</select></td><td><input type="text" id="c-esp-c-'+i+'" data-espc="'+i+'" value="'+esc(e[2]||"")+'" placeholder="'+cfg.germDias+'" style="width:90px"></td><td><button class="btn sm danger" data-esprm="'+i+'">Remover</button></td></tr>').join("")+'</table></div></div>';
+  /* exportar */
+  {const t=todayStr(),ini=t.slice(0,8)+"01";
+  h+='<div class="panel cfg-sec"><h2>Exportar para Excel</h2><p class="small muted" style="margin:0">Baixa uma cópia dos protocolos (cada etapa com sua data) e do Planejado × Real com as justificativas, no período escolhido. Bom para guardar como backup ou histórico.</p><div class="row"><label class="f">De<input type="date" id="x-de" value="'+ini+'"></label><label class="f">Até<input type="date" id="x-ate" value="'+t+'"></label></div><div class="bar"><button class="btn primary" id="x-go">Baixar Excel</button></div></div>';}
+  /* capacidades */
+  h+='<div class="panel cfg-sec"><h2>Capacidade diária (protocolos/dia)</h2><div class="row"><label class="f">Safra atual (capacidade do relatório diário)<select id="c-safra"><option value="inverno"'+(cfg.safra!=="soja"?" selected":"")+'>Inverno</option><option value="soja"'+(cfg.safra==="soja"?" selected":"")+'>Soja</option></select></label><label class="f">Capacidade por frente · inverno (amostras/dia)<input type="number" min="1" id="c-caplab" value="'+(cfg.capLab||15)+'"></label><label class="f">Capacidade por frente · soja (amostras/dia)<input type="number" min="1" id="c-caplabs" value="'+(cfg.capLabSoja||20)+'"></label></div><div class="bar"><span class="small muted">Quando passar do limite</span><div class="seg" id="c-capmode"><button data-v="avisar" aria-pressed="'+(cfg.capMode!=="empurrar")+'">Manter o dia e avisar</button><button data-v="empurrar" aria-pressed="'+(cfg.capMode==="empurrar")+'">Passar para o próximo dia</button></div></div><p class="small muted" style="margin:0">Deixe em branco para sem limite. No fim de semana, se não preencher, vale metade do limite da semana. Plantio e leitura de germinação e vigor da soja dividem a mesma capacidade.</p><div class="tw"><table><tr><th>Atividade</th><th>Sala</th><th>Seg a sex</th><th>Sáb e dom</th></tr>';
+  for(const sk of SALA_ORDER){const seen=new Set();Object.keys(POOLS).filter(p=>POOLS[p].s===sk).forEach(p=>{const key=ck(p);if(seen.has(key))return;seen.add(key);
+    const lbl=key[0]==="#"?GROUPS[key.slice(1)].l:POOLS[p].l,idk=key.replace("#","g-");
+    const c=capSem(p),f=capFds(p),fset=(cfg.capsFds||{})[key]!==undefined;h+='<tr><td>'+esc(lbl)+'</td><td>'+SALAS[sk]+'</td><td><input type="number" min="0" id="c-cap-'+idk+'" data-cap="'+key+'" value="'+(c==null?"":c)+'"></td><td><input type="number" min="0" id="c-capf-'+idk+'" data-capf="'+key+'" value="'+(fset&&f!=null?f:"")+'" placeholder="'+(f==null?"":f)+'"></td></tr>'})}
+  h+='</table></div></div>';
+  /* prazos */
+  h+='<div class="panel cfg-sec"><h2>Prazos das etapas (dias após o início)</h2><p class="small muted" style="margin:0">Vale para novos lançamentos. No TZ com condicionamento, todas as etapas andam +1 dia.</p><div class="tw"><table><tr><th>Teste</th><th>Etapas</th></tr>';
+  Object.keys(FIXED).filter(k=>FIXED[k].steps.length>1).forEach(k=>{const off=offsFor(k);const grp=k.startsWith("bas")?"Definitiva ":(k.endsWith("inv")?"Inverno ":"Soja ");h+='<tr><td>'+grp+esc(FIXED[k].cl||FIXED[k].l)+'</td><td><div class="offs">'+FIXED[k].steps.map((s,i)=>'<label>'+esc(s[0])+' D+<input type="number" min="0" max="40" id="c-off-'+k+'-'+i+'" data-off="'+k+'" data-i="'+i+'" value="'+off[i]+'"></label>').join("")+'</div></td></tr>'});
+  h+='</table></div><div class="bar"><button class="btn sm" id="c-reset">Restaurar prazos padrão</button></div></div>';
+  el.innerHTML=h;
+  /* eventos */
+  $("#x-go").addEventListener("click",()=>exportXls($("#x-de").value,$("#x-ate").value));
+  for(const sk of SALA_ORDER.concat("apoio"))$("#c-team-"+sk).addEventListener("change",e=>{cfg.team[sk]=e.target.value.trim();saveCfg()});
+  $("#c-sab").addEventListener("change",e=>{cfg.sabado=e.target.checked;saveCfg()});
+  $("#c-caplab").addEventListener("change",e=>{cfg.capLab=Math.max(1,+e.target.value||15);saveCfg()});
+  $("#c-caplabs").addEventListener("change",e=>{cfg.capLabSoja=Math.max(1,+e.target.value||20);saveCfg()});
+  $("#c-safra").addEventListener("change",e=>{cfg.safra=e.target.value;saveCfg()});
+  $$("#c-capmode button").forEach(b=>b.addEventListener("click",()=>{cfg.capMode=b.dataset.v;saveCfg();renderCfg()}));
+  $("#c-dom").addEventListener("change",e=>{cfg.domingo=e.target.checked;saveCfg()});
+  ["A","B","C"].forEach(g=>$("#c-g-"+g).addEventListener("change",e=>{cfg.grupos[g]=Math.max(0,+e.target.value||0);saveCfg()}));
+  $("#c-gd").addEventListener("change",e=>{cfg.germDias=Math.max(1,+e.target.value||6);saveCfg()});
+  $$("[data-esp]").forEach(i=>i.addEventListener("change",e=>{const v=e.target.value.trim();if(v){cfg.especies[+i.dataset.esp][0]=v;saveCfg()}}));
+  $$("[data-espc]").forEach(i=>i.addEventListener("change",e=>{const v=e.target.value.trim();const r=cfg.especies[+i.dataset.espc];if(v)r[2]=v;else r.length=2;saveCfg()}));
+  $$("[data-espg]").forEach(i=>i.addEventListener("change",e=>{cfg.especies[+i.dataset.espg][1]=e.target.value;saveCfg()}));
+  $$("[data-esprm]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirmar";return}cfg.especies.splice(+b.dataset.esprm,1);saveCfg();renderCfg()}));
+  $("#c-esp-add").addEventListener("click",()=>{cfg.especies.push(["Nova espécie","A"]);saveCfg();renderCfg()});
+  $$("[data-cap]").forEach(i=>i.addEventListener("change",e=>{const v=e.target.value.trim();cfg.caps[i.dataset.cap]=v===""?"":Math.max(0,+v);saveCfg();renderCfg()}));
+  $$("[data-capf]").forEach(i=>i.addEventListener("change",e=>{const v=e.target.value.trim();cfg.capsFds=cfg.capsFds||{};if(v==="")delete cfg.capsFds[i.dataset.capf];else cfg.capsFds[i.dataset.capf]=Math.max(0,+v);saveCfg()}));
+  $$("[data-off]").forEach(i=>i.addEventListener("change",e=>{const k=i.dataset.off;const arr=offsFor(k).slice();arr[+i.dataset.i]=Math.max(0,+e.target.value||0);cfg.offs[k]=arr;saveCfg()}));
+  $("#c-reset").addEventListener("click",()=>{cfg.offs={};saveCfg();renderCfg()});
+}
+
+/* ---------- inicialização ---------- */
+try{const v=localStorage.getItem("las-view");if(v&&$("#v-"+v))view=v}catch(e){}
+/* ---------- integração com o recebimento do Sistema LAS ---------- */
+const ENV_N={cred:"Credenciado",fora:"Fora do escopo"};
+function parentPend(){try{return window.parent.__planPend?window.parent.__planPend():[]}catch(e){return[]}}
+function pendKeys(x){const soja=/soja/i.test(x.esp),cult=soja?"soja":"inverno",tipo=x.fin==="Prévia"?"VQ":"BAS",rev=x.fin==="Revalidação",set=SETS[tipo+"|"+cult],an=(x.an||[]).join("|").toLowerCase(),has=w=>an.indexOf(w)>=0,w=[];
+  if(tipo==="VQ"&&soja){if(has("tetraz"))w.push("tz");if(has("voc"))w.push("voc");if(has("peso de mil")||has("peneira")||has("visua"))w.push("pms_soja");if(has("germina"))w.push("germ_soja");if(has("vigor"))w.push("vig_soja");if(has("canteiro"))w.push("cant_soja")}
+  else if(tipo==="VQ"){if(has("pureza"))w.push("pur_inv");if(has("dosn"))w.push("dosn_inv");if(has("tetraz"))w.push("tz");if(has("peso de mil"))w.push("pms_inv");if(has("germina"))w.push("germ_inv");if(has("canteiro"))w.push("cant_inv")}
+  else if(soja){if(has("pureza"))w.push("bas_pur");if(has("dosn"))w.push("bas_dosn");if(has("germina"))w.push("bas_germ_soja");if(has("tetraz"))w.push("tz");if(has("voc"))w.push("voc");if(has("peso de mil")||has("peneira")||has("visua"))w.push("pms_soja");if(has("vigor"))w.push("vig_soja");if(has("canteiro"))w.push("cant_soja")}
+  else{if(has("pureza"))w.push("bas_pur_inv");if(has("dosn"))w.push("bas_dosn_inv");if(has("tetraz"))w.push("tz");if(has("germina"))w.push("bas_germ_inv");if(has("peso de mil"))w.push("pms_inv");if(has("canteiro"))w.push("cant_inv")}
+  return{cult,tipo,rev,keys:w}}
+function espPlan(n){const N=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");const e=cfg.especies.find(e=>N(e[0])===N(n));return e?e[0]:n}
+function pendList(){if(!cfg.integrarReceb)return[];const ign=new Set(cfg.ignorados||[]);return parentPend().filter(x=>!protos.has(x.id)&&!ign.has(x.id))}
+let pendSel=new Set(),pendSig="";
+function planPend(ids){const L=buildLoad(),rows=[],remessa="r"+Date.now().toString(36);
+  for(const x of pendList().filter(x=>ids.includes(x.id))){const m=pendKeys(x),inv=m.cult==="inverno",esp=inv?espPlan(x.esp):null,grupo=inv?grupoDe(esp):null,start=(x.entrada&&x.entrada>todayStr())?x.entrada:todayStr(),tests=[];
+    for(const k of m.keys){const met=k==="vig_soja"?"48h água":null;const st=stepsFor(k,{grupo,especie:esp,tzCond:false,metodo:met,semPre:false});const sc=schedule(st,start,L);st.forEach((s,i)=>bump(L,s.p,sc.dates[i]));tests.push({key:k,metodo:met,flag:sc.flag,steps:st.map((s,i)=>({l:s.l,p:s.p,date:sc.dates[i],done:false}))})}
+    const doc={remessa,numero:x.numero,tipo:m.tipo,origem:"sistema",env:x.env,cultura:m.cult,especie:esp,grupo,semPre:false,entrada:x.entrada||todayStr(),reteste:null,tzCond:false,tests,criado:new Date().toISOString()};if(m.rev)doc.rev=true;
+    rows.push({id:x.id,skip:tests.length?null:"sem testes do planejamento",doc})}
+  if(!rows.length)return;preview=rows;pendSel.clear();setView("entrada");renderPreview();const pv=$("#e-preview");if(pv)pv.scrollIntoView({behavior:"smooth",block:"start"})}
+function renderPend(force){const el=$("#e-pend");if(!el)return;const L=pendList(),P=parentPend(),ids=new Set(P.map(x=>x.id));
+  const rm=cfg.integrarReceb&&(P.length||[...protos.values()].some(p=>p.origem==="sistema"))?[...protos.values()].filter(p=>p.origem==="sistema"&&!ids.has(p._id)):[];
+  const tb=document.querySelector('.tab[data-v="entrada"]');if(tb)tb.textContent="Entrada"+(L.length?" ("+L.length+")":"");
+  const sig=JSON.stringify([L.map(x=>x.id+x.an.join()),rm.map(p=>p._id),[...pendSel]]);if(!force&&sig===pendSig)return;pendSig=sig;
+  if(!L.length&&!rm.length){el.innerHTML="";return}
+  let h='<div class="panel form" style="border-color:var(--accent)">';
+  if(L.length){h+='<div class="bar"><h2>A planejar · recebidos no sistema ('+L.length+')</h2><span class="spacer"></span><button class="btn sm" data-pa="all">'+(pendSel.size===L.length?"Desmarcar todos":"Marcar todos")+'</button><button class="btn primary" data-pa="plan"'+(pendSel.size?"":" disabled")+'>Planejar selecionados ('+pendSel.size+')</button></div>'+
+    '<p class="small muted" style="margin:0">Protocolos que deram entrada no recebimento (Credenciado e Fora do escopo). Selecione e clique em Planejar: as datas são calculadas como na Entrada e aparecem na prévia para você ajustar antes de salvar.</p>'+
+    '<div class="tw"><table><tr><th></th><th>Protocolo</th><th>Ambiente</th><th>Tipo</th><th>Espécie</th><th>Cultivar · lote</th><th>Testes que entram</th><th>Entrada</th><th></th></tr>'+
+    L.map(x=>{const m=pendKeys(x);return'<tr><td><input type="checkbox" data-ps="'+esc(x.id)+'"'+(pendSel.has(x.id)?" checked":"")+'></td><td class="num"><b>'+esc(x.numero)+'</b></td><td>'+ENV_N[x.env]+'</td><td>'+(m.rev?"Revalidação":m.tipo==="BAS"?"Definitiva":"Prévia")+'</td><td>'+esc(x.esp)+'</td><td>'+esc([x.cult,x.lote].filter(Boolean).join(" · "))+'</td><td>'+(m.keys.length?m.keys.map(k=>esc(TEST_LABEL(k))).join(", "):'<span class="muted">nenhum</span>')+'</td><td class="num">'+(x.entrada?br(x.entrada):"")+'</td><td><button class="btn sm" data-pi="'+esc(x.id)+'">Não planejar</button></td></tr>'}).join("")+'</table></div>'}
+  if(rm.length)h+='<div class="notice small"><b>Excluídos no recebimento:</b> estes protocolos não existem mais no sistema. '+rm.map(p=>'<span class="pill">'+esc(protoLabel(p))+'</span> <button class="btn sm danger" data-pr="'+esc(p._id)+'">Tirar do planejamento</button>').join(" ")+'</div>';
+  el.innerHTML=h+'</div>'}
+document.addEventListener("click",async e=>{const t=e.target.closest("#e-pend [data-pa],#e-pend [data-pi],#e-pend [data-pr]");if(!t)return;
+  if(t.dataset.pa==="all"){const L=pendList();if(pendSel.size===L.length)pendSel.clear();else L.forEach(x=>pendSel.add(x.id));renderPend(true);return}
+  if(t.dataset.pa==="plan"){planPend([...pendSel]);return}
+  if(t.dataset.pi){cfg.ignorados=[...(cfg.ignorados||[]),t.dataset.pi];saveCfg();pendSel.delete(t.dataset.pi);renderPend(true);toast("Protocolo fora do planejamento");return}
+  if(t.dataset.pr){const id=t.dataset.pr;protos.delete(id);render();toast(id+" tirado do planejamento");if(db){deleting.add(id);try{await db.collection("protocolos").doc(id).delete()}catch(er){toast("Não foi possível excluir no servidor")}finally{setTimeout(()=>deleting.delete(id),5000)}}}});
+document.addEventListener("change",e=>{const c=e.target.closest("#e-pend [data-ps]");if(!c)return;if(c.checked)pendSel.add(c.dataset.ps);else pendSel.delete(c.dataset.ps);renderPend(true)});
+setInterval(()=>renderPend(false),4000);
+setView(view);
+document.getElementById("bk-imp")&&document.getElementById("bk-imp").addEventListener("click",()=>{if(!db){toast("Banco indisponível");return}const fi=document.createElement("input");fi.type="file";fi.accept=".json,application/json";fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(e){toast("Arquivo inválido");return}if(!o||!Array.isArray(o.protocolos)){toast("Este arquivo não é um backup do planejamento");return}
+  toast("Importando "+o.protocolos.length+" protocolos… não feche a página");
+  const st=$("#status");st.textContent="Importando… 0/"+o.protocolos.length;let n=0;for(const x of o.protocolos){if(!x||!x.id)continue;protos.set(x.id,{...x.data,_id:x.id});await saveProto(x.id);n++;if(n%20===0)st.textContent="Importando… "+n+"/"+o.protocolos.length}
+  for(const d of Object.keys(o.reais||{})){reais[d]=o.reais[d];try{await db.doc("reais/"+d).set(o.reais[d])}catch(e){}}
+  if(o.cfg){cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),o.cfg);saveCfg()}
+  st.textContent="Importação concluída: "+n+" protocolos";render();toast("Backup importado")};fi.click()});
+(async()=>{
+  const C=window.__planClaude||window.claude;
+  try{downloads=C?await C.use("downloads"):null}catch(e){}
+  try{db=C?await C.use("db"):null}catch(e){db=null}
+  if(!db){$("#warnbox").innerHTML='<div class="notice small">O armazenamento não está disponível nesta visualização. Você pode testar, mas nada será salvo.</div>';$("#q-dl").hidden=!downloads;return}
+  $("#status").textContent="Carregando dados…";
+  db.doc("config/main").onSnapshot(s=>{if(s.exists){const d=s.data();cfg=Object.assign(JSON.parse(JSON.stringify(DEFAULT_CFG)),JSON.parse(JSON.stringify(d)));cfg.team=Object.assign({},DEFAULT_CFG.team,d.team||{});if(view!=="config")render()}},()=>{});
+  db.collection("reais").onSnapshot(snap=>{Object.keys(reais).forEach(k=>delete reais[k]);snap.docs.forEach(d=>{if(d.exists){const o=JSON.parse(JSON.stringify(d.data()));let mud=false;["vals","just"].forEach(f=>{if(!o[f])return;Object.keys(o[f]).forEach(k=>{const nk=k.replace(/^BAS (soja|inverno)/,"Definitiva $1").replace(/^VQ (soja|inverno)/,"Prévia $1");if(nk!==k){o[f][nk]=o[f][k];delete o[f][k];mud=true}})});reais[d.id]=o;if(mud&&db)db.doc("reais/"+d.id).set(o).catch(()=>{})}});
+    if(view==="relatorio"&&!(document.activeElement&&(document.activeElement.classList.contains("realin")||document.activeElement.classList.contains("justin"))))renderRel()},()=>{});
+  db.collection("protocolos").onSnapshot(snap=>{
+    const keep=new Map();for(const id of pending.keys())if(protos.has(id))keep.set(id,protos.get(id));
+    protos.clear();snap.docs.forEach(d=>{if(d.exists&&!deleting.has(d.id))protos.set(d.id,{...JSON.parse(JSON.stringify(d.data())),_id:d.id})});
+    keep.forEach((v,k)=>protos.set(k,v));
+    protos.forEach(pr=>(pr.tests||[]).forEach(t=>t.steps.forEach(st=>{if(!POOLS[st.p])POOLS[st.p]={l:st.l,s:"def",c:null}})));
+    storeOk=true;$("#status").textContent=protos.size+" protocolos no planejamento";
+    if(view!=="config")render();
+  },e=>{$("#warnbox").innerHTML='<div class="notice small">Não foi possível carregar os dados ('+esc(e.code)+'). Recarregue a página.</div>'});
+  $("#q-dl").hidden=!downloads;$("#rel-xls").hidden=!downloads;
+})();
+})();
+</script>
+
+</body></html>
