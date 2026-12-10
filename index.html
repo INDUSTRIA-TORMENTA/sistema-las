@@ -1121,9 +1121,31 @@ window.__pnSet=function(k,v){isoKVset(k,String(v))};
 window.__planCargas=function(d){function ld(iso){if(!iso)return"";var x=new Date(iso);if(isNaN(x))return"";return x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2)+"-"+("0"+x.getDate()).slice(-2)}
   var ST={aguardando:"Aguardando",classificando:"Em classificação",liberada:"Liberada p/ PCP",finalizada:"Finalizada",concluida:"Concluída"};
   return(store.cargas||[]).filter(function(c){return c.origem==="planilha"?c.data===d:ld(c.inicio||c.concluidaEm)===d}).map(function(c){var C=CG[c.tipo||"soja"]||{};return{ticket:c.ticket||"",tipo:C.nome||"",especie:c.especie||"",cultivar:c.cultivar||"",produtor:c.produtor||"",analista:c.analista||(c.origem==="planilha"?"(planilha)":""),inicio:c.inicio||"",fim:c.finalizadaEm||c.liberadaEm||c.concluidaEm||"",status:c.finalizadaEm?"Finalizada":c.liberadaEm?"Liberada p/ PCP":(ST[cgStatus(c)]||cgStatus(c)),planilha:c.origem==="planilha"}}).sort(function(a,b){return(a.inicio||"")<(b.inicio||"")?-1:1})};
+/* Painel de Resultados Inverno: protocolos do Fora do escopo (69/26 em diante) no formato da planilha INV, só testes com visto da RT */
+window.__pnFora=function(){var F=store.envs&&store.envs.fora;if(!F)return null;var old=db;db=F;
+  try{var dm=function(v){v=String(v||"");return/^\d{4}-\d\d-\d\d/.test(v)?v.slice(8,10)+"/"+v.slice(5,7):""},ymd=function(v){v=String(v||"");return/^\d{4}-\d\d-\d\d/.test(v)?v.slice(0,10).replace(/-/g,""):""},
+    num=function(v){if(v==null||v==="")return null;var x=parseFloat(String(v).replace(/\./g,"").replace(",","."));return isFinite(x)?x:null},r2=function(v){return v==null?null:Math.round(v*100)/100};
+    return(F.protocolos||[]).filter(function(p){return String(p.ano)==="26"&&+p.seq>=69}).sort(function(a,b){return a.seq-b.seq}).map(function(p){
+      var e=esp(p.termo.especieId),c=cult(p.amostra.cultivarId),T=function(a){return pedidasDe(p).indexOf(a)>=0&&tStatus(p,a)==="concluído"&&vistoT(p,a)?tget(p,a):null};
+      var P=T("Análise de Pureza"),D=P?T("DOSN"):null,G=T("Teste de Germinação"),E=T("Emergência em Canteiro"),M=T("Peso de Mil Sementes");
+      var pu=null;if(P){var pc=pctPz(P);if(pc)pu=[pc.pura,pc.inerte,pc.outras].map(function(x){return x==="Traço"?0:num(x)})}
+      var d=null;if(D){var cnt={OE:[0,[]],SS:[0,[]],NT:[0,[]],NP:[0,[]]},ad=function(o,soNoc){var q=parseInt(o.qtd,10)||0;if(!q)return;var cl=classeDe(osById(o.osId),p.termo.especieId)||o.classe;if(!cnt[cl]||soNoc&&cl!=="NT"&&cl!=="NP")return;cnt[cl][0]+=q;cnt[cl][1].push(q+" "+nomeOS(o))};
+        (P.os||[]).forEach(function(o){ad(o,false)});(D.comp||[]).forEach(function(o){ad(o,true)});var q=function(k){return[cnt[k][0],cnt[k][1].join("; ")]};d={oe:q("OE"),ss:q("SS"),nt:q("NT"),np:q("NP"),ob:D.obs&&D.obs!=="-"?String(D.obs):""}}
+      var gs=null;if(G){var R=G.resultado||gmCalc(p,G).final;if(R&&R.normais!=null)gs=[+R.normais,null]}
+      var ca=null;if(E){var K=ecCalc(E);if(K.completo&&K.media)ca=[K.media.em]}
+      var pms=null;if(M){var KM=pmCalc(M);if(KM.completo)pms=r2(KM.pms)}
+      var w={p:[],g:[],ca:[],pm:[]};if(P&&P.data)w.p.push([ymd(P.data),P.analista||""]);if(G&&G.leitura)w.g.push([ymd(G.leitura),G.analista||""]);if(E&&(E.d2||E.d1))w.ca.push([ymd(E.d2||E.d1),E.analista||""]);if(M&&M.data)w.pm.push([ymd(M.data),M.analista||""]);
+      return{p:+p.seq,e:e?e.comum:"",c:c?c.nome:"",i:p.amostra.lote||"",k:p.amostra.categoria||"",s:p.termo.safra||"",u:num(p.amostra.umidade),r:dm(p.entrada),
+        pu:pu,d:d,ps:"",pj:"",gs:gs,rt:null,gt:"",gj:"",gn:G?1:0,gr:false,ca:ca,cn:E?1:0,pms:pms,wl:w,
+        dt:{p:P?dm(P.data):"",d:D?dm(D.data||P.data):"",gs:G?dm(G.leitura):"",rt:"",ca:E?dm(E.d2||E.d1):"",m:M?dm(M.data):""},src:"las"}})}
+  catch(er){try{console.warn("painel fora",er)}catch(x){}return null}finally{db=old}};
+window.__pnDoc={get:function(k){if(!DB)return Promise.reject(new Error("sem conexão"));return DB.doc("painel/"+k).get().then(function(d){return d&&d.exists?d.data():null})},
+  set:function(k,o){var u=user();if(!u||!u.rt)return Promise.reject(new Error("só a RT salva o painel"));return DB.doc("painel/"+k).set(JSON.parse(JSON.stringify(o)))}};
 window.__pnUser=function(){var u=user();return u?u.nome:""};
 var PN_FR=null;
-function rPainelInv(){return'<div class="subtabs noprint" role="tablist" style="margin-bottom:10px">'+[["gsoja","🫘 Soja"],["ginv","🌾 Inverno"]].map(function(x){return'<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div><section class="panel stack" style="max-width:760px"><h2 style="margin:0">🌾 Painel de Resultados Inverno</h2><p style="margin:0">Por enquanto o painel de qualidade dos lotes de inverno segue no <b>arquivo separado</b> (pasta 028. PROJETOS LAS IA → 01. PAINEL QUALIDADE LOTES), com a visualização dos diretores e do supervisor funcionando como sempre.</p><p class="note" style="margin:0">Ele passa a abrir aqui dentro na mudança do sistema para o servidor da empresa, ligado ao mesmo banco de dados — sem precisar importar nada.</p></section>'}
+function rPainelInv(){var tabs='<div class="subtabs noprint" role="tablist" style="margin-bottom:10px">'+[["gsoja","🫘 Soja"],["ginv","🌾 Inverno"]].map(function(x){return'<button role="tab" data-tab="'+x[0]+'" aria-selected="'+(ui.tab===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  var u=user();if(!u||!u.rt)return tabs+'<section class="panel stack" style="max-width:640px"><div class="rule lock"><b>🔒 Acesso restrito</b><span>Esta área é exclusiva da Responsável Técnica.</span></div></section>';
+  return tabs+'<div id="pnslot" style="height:calc(100vh - 150px);min-height:520px"></div>'}
 function pnFrameSync(){var slot=document.getElementById("pnslot");if(!slot){if(PN_FR)PN_FR.parentNode.style.display="none";return}
   if(!PN_FR){var host=document.createElement("div");host.style.cssText="position:fixed;z-index:5;background:#eef2f7;border-radius:10px;overflow:hidden";PN_FR=document.createElement("iframe");PN_FR.src="painel-inverno.html";PN_FR.title="Painel de Resultados Inverno";PN_FR.style.cssText="width:100%;height:100%;border:0;display:block";host.appendChild(PN_FR);document.body.appendChild(host)}
   var h=PN_FR.parentNode;h.style.display="block";var r=slot.getBoundingClientRect();h.style.left=r.left+"px";h.style.top=Math.max(r.top,0)+"px";h.style.width=r.width+"px";h.style.height=Math.max(300,Math.min(r.height,window.innerHeight-Math.max(r.top,0)-8))+"px"}
