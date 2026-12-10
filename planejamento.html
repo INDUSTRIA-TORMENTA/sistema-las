@@ -358,7 +358,7 @@ tr:last-child td{border-bottom:0}
       <button class="btn sm" id="rel-copy">Copiar como texto</button>
       <button class="btn sm" id="rel-xls">Exportar Excel do mês</button>
     </div>
-    <div class="rep-wrap"><div class="rep" id="rep"></div><p class="small muted" style="margin:0" id="rel-help">O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). Se ficar abaixo do planejado, aparece o campo de justificativa. Depois tire o print deste cartão e envie pelo WhatsApp.</p></div>
+    <div class="rep-wrap"><div class="rep" id="rep"></div><p class="small muted" style="margin:0" id="rel-help">O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). As justificativas que os analistas escrevem em ✖ Não realizado aparecem no fim do quadro. Depois tire o print deste cartão e envie pelo WhatsApp.</p></div>
   </section>
 
   <!-- CONFIG -->
@@ -964,6 +964,9 @@ function buildAuto(){const A={};for(const p of protos.values())(p.tests||[]).for
 function realVals(d){const man=(reais[d]||{}).vals||{},a=(autoCache||(autoCache=buildAuto()))[d],v={},auto={};
   if(a){baseData(d).forEach((o,k)=>{v[k]=0;auto[k]=1});Object.keys(a).forEach(k=>{v[k]=a[k];auto[k]=1})}
   Object.keys(man).forEach(k=>{if(man[k]!==""&&man[k]!==null&&man[k]!==undefined){v[k]=man[k];delete auto[k]}});return{vals:v,auto}}
+/* justificativas dos analistas (✖ Não realizado na Programação do dia) */
+function analJust(d){const L=[];for(const p of protos.values())(p.tests||[]).forEach(t=>(t.steps||[]).forEach(st=>{if(st.date===d&&st.naoReal)L.push({n:String(p.numero),e:p.especie||"",k:actName({p,t,s:st}),nv:st.naoReal,done:!!st.done,doneAt:st.doneAt||"",by:st.doneBy||""})}));return L.sort((a,b)=>sortNum(a.n,b.n))}
+function semJust(d){if(d>=todayStr())return 0;let n=0;for(const p of protos.values())(p.tests||[]).forEach(t=>(t.steps||[]).forEach(st=>{if(st.date===d&&!st.done&&!st.naoReal&&(POOLS[st.p]||{}).s)n++}));return n}
 function hasReal(d){const v=realVals(d).vals;return Object.keys(v).length>0}
 function carryState(){
   if(carryCache)return carryCache;autoCache=buildAuto();
@@ -1124,7 +1127,7 @@ function frontOf(sk,k){if(capOf(sk,k)==null)return null;if(/Pureza|DOSN/.test(k)
   const tipo=/Plantio$/.test(k)?"plantio":"leitura";return (sk==="cant"?"Canteiro · ":"Sala Úmida · ")+tipo}
 function renderRel(){
   carryCache=null;$("#rep").classList.add("land");
-  $("#rel-help").textContent=relMode==="semana"?"Resumo da semana (segunda a domingo) do dia escolhido, montado a partir dos relatórios diários e das mudanças de data. Tire o print ou copie o texto.":"O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). Se ficar abaixo do planejado, aparece o campo de justificativa. Depois tire o print deste cartão e envie pelo WhatsApp.";
+  $("#rel-help").textContent=relMode==="semana"?"Resumo da semana (segunda a domingo) do dia escolhido, montado a partir dos relatórios diários e das mudanças de data. Tire o print ou copie o texto.":"O Real (verde) é preenchido sozinho conforme os analistas dão ✔ Concluir na Programação do dia. Se precisar, digite outro valor (apague para voltar ao automático). As justificativas que os analistas escrevem em ✖ Não realizado aparecem no fim do quadro. Depois tire o print deste cartão e envie pelo WhatsApp.";
   if(relMode==="receb"){$("#rel-help").textContent="Amostras recebidas na semana (segunda a domingo), contadas pela data de entrada de cada protocolo. Retestes aparecem à parte. Tire o print ou copie o texto.";return renderRelReceb()}
   if(relMode==="plantios"){$("#rel-help").textContent="Testes implementados na semana (segunda a domingo): plantios de germinação, vigor e canteiro, com base no Real digitado nos relatórios diários. Tire o print ou copie o texto.";return renderRelPlantios()}
   if(relMode==="semana")return renderRelSemana();
@@ -1158,11 +1161,11 @@ function renderRel(){
       for(const [ai,[k,o]] of s.acts.entries()){const cp=capOf(s.sk,k),fr=frontOf(s.sk,k),ft=fr?FT[fr]:null,nx=s.acts[ai+1],lastF=ft&&ft.n>1&&!s.acts.slice(ai+1).some(([k2])=>frontOf(s.sk,k2)===fr);
         const up=cp&&ft&&ft.tem?Math.round(ft.real/cp*100):null;
         h+='<tr><td>'+esc(lab(s.sk,k))+'</td><td class="c num">'+o.plan+'</td>'+(showT?'<td class="c num">'+(o.atras?'+'+o.atras:'')+'</td>':'')+(showA?'<td class="c num">'+(o.antec?'+'+o.antec:'')+'</td>':'')+'<td class="c"><input type="number" min="0" inputmode="numeric" class="realin num'+(o.auto?" auto":o.manual?" man":"")+'"'+(o.auto?' title="Automático: baixas dos analistas na Programação do dia. Digite para substituir; apague para voltar ao automático."':'')+'" id="ri-'+esc(s.sk)+'-'+esc(k).replace(/[^A-Za-z0-9]/g,"")+'" data-rk="'+esc(k)+'" value="'+(o.manual?o.real:"")+'" placeholder="–" aria-label="Real de '+esc(k)+'"></td><td class="c num">'+(cp&&ft.n===1?cp:'')+'</td><td class="c num">'+(cp&&ft.n===1?capCell(up):'')+'</td><td><div class="prog"><i style="width:'+(o.meta?Math.min(100,Math.round(o.real/o.meta*100)):0)+'%"></i></div></td></tr>';
-        if(o.manual&&o.real<o.meta)h+='<tr class="justr"><td colspan="'+nc+'"><textarea rows="1" class="justin" id="ju-'+esc(s.sk)+'-'+esc(k).replace(/[^A-Za-z0-9]/g,"")+'" data-jk="'+esc(k)+'" placeholder="Justificativa: por que não foi 100%?">'+esc(((reais[day]||{}).just||{})[k]||"")+'</textarea></td></tr>';
         if(lastF)h+='<tr class="rc-tot"><td>Total '+esc(fr)+'</td><td class="c num">'+ft.plan+'</td>'+(showT?'<td class="c num">'+(ft.atras?'+'+ft.atras:'')+'</td>':'')+(showA?'<td class="c num">'+(ft.antec?'+'+ft.antec:'')+'</td>':'')+'<td class="c num">'+(ft.tem?ft.real:'–')+'</td><td class="c num">'+cp+'</td><td class="c num">'+capCell(up)+'</td><td></td></tr>';
       }}
     h+='</table>';
   }
+  {const J=analJust(day),sj=semJust(day);if(J.length||sj){h+='<div style="padding:10px 14px;border-top:2px solid #fdba74;background:#fff7ed"><div style="font-weight:700;color:#9a3412;margin-bottom:6px">Justificativas dos analistas ('+J.length+')</div>'+J.map(x=>'<div style="padding:5px 0;border-bottom:1px dashed #fed7aa;font-size:.9rem"><b class="num">'+esc(x.n)+'</b> <span class="muted">'+esc([x.e,x.k].filter(Boolean).join(" · "))+'</span><br>'+esc(x.nv.por||"")+': '+esc(x.nv.motivo||"")+' <span class="muted small">· '+(x.nv.status==="visto"?'RT ciente':'aguardando RT')+(x.done?' · concluído em '+brFull(locDay(x.doneAt))+(x.by?' por '+esc(x.by):''):' · atrasada')+'</span></div>').join("")+(sj?'<div class="small" style="margin-top:6px;color:#b91c1c">'+sj+' atividade(s) não concluída(s) sem justificativa.</div>':'')+'</div>'}}
   h+='<div class="foot"><b>Capacidade usada</b> = Real ÷ capacidade total do dia (verde: com folga · amarelo: perto do limite · vermelho: acima da capacidade) · % cumprido = Real ÷ (planejado + antecipadas + atrasadas) · O que fica abaixo da meta entra como atrasado no próximo dia · Sementes Tormenta · LAS</div>';
   $("#rep").innerHTML=h;
   $$("#rep [data-rk]").forEach(inp=>inp.addEventListener("change",()=>saveReal(day,inp.dataset.rk,inp.value.trim())));
@@ -1187,7 +1190,8 @@ $("#rel-copy").addEventListener("click",async()=>{
   if(relMode==="semana"){try{await navigator.clipboard.writeText(weekText());toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}return}
   const r=repData(day);let t="*LAS · Planejado × Real — "+WD[dow(day)]+" "+brFull(day)+"*\n";
   t+="Planejado: "+r.plan+(r.antec?" · +"+r.antec+" antecipadas":"")+(r.atras?" · +"+r.atras+" atrasadas":"")+"\nReal: "+r.real+(r.meta?" ("+Math.round(r.real/r.meta*100)+"%)":"")+"\n";
-  for(const s of r.rows){t+="\n_"+SALAS[s.sk]+"_\n";for(const [k,o] of s.acts){t+="• "+k+": "+o.real+"/"+o.meta+(o.antec?" (inclui "+o.antec+" antecipadas)":"")+(o.atras?" (inclui "+o.atras+" atrasadas)":"")+"\n";const j=((reais[day]||{}).just||{})[k];if(o.manual&&o.real<o.meta&&j)t+="   ↳ "+j+"\n"}}
+  for(const s of r.rows){t+="\n_"+SALAS[s.sk]+"_\n";for(const [k,o] of s.acts){t+="• "+k+": "+o.real+"/"+o.meta+(o.antec?" (inclui "+o.antec+" antecipadas)":"")+(o.atras?" (inclui "+o.atras+" atrasadas)":"")+"\n";}}
+  {const J=analJust(day);if(J.length){t+="\n_Justificativas dos analistas_\n";J.forEach(x=>{t+="• "+x.n+" "+x.k+" — "+(x.nv.por||"")+": "+(x.nv.motivo||"")+(x.done?" (concluído "+brFull(locDay(x.doneAt))+")":" (atrasada)")+"\n"})}}
   try{await navigator.clipboard.writeText(t);toast("Texto copiado")}catch(e){toast("Não foi possível copiar")}
 });
 
@@ -1205,7 +1209,7 @@ async function exportXls(de,ate){
   const rel=[["Data","Dia","Seção","Atividade","Planejado","Atrasadas","Antecipadas","Real","% Cumprido","Justificativa"]];
   const resumo=[["Data","Dia","Planejado","Atrasadas","Antecipadas","Real","% Cumprido"]];
   [...datas].sort().forEach(d=>{const r=repData(d);const just=(reais[d]||{}).just||{};
-    r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>rel.push([brFull(d),WD[dow(d)],SALAS[sr.sk],k,o.plan,o.atras,o.antec,o.manual?o.real:"",o.manual&&o.meta?Math.round(o.real/o.meta*100)/100:"",o.manual&&o.real<o.meta?(just[k]||""):""])));
+    r.rows.forEach(sr=>sr.acts.forEach(([k,o])=>rel.push([brFull(d),WD[dow(d)],SALAS[sr.sk],k,o.plan,o.atras,o.antec,o.manual?o.real:"",o.manual&&o.meta?Math.round(o.real/o.meta*100)/100:"",o.manual&&o.real<o.meta?(analJust(d).filter(x=>x.k===k).map(x=>x.n+" "+(x.nv.por||"")+": "+(x.nv.motivo||"")).join(" | ")||just[k]||""):""])));
     const temReal=r.rows.some(sr=>sr.acts.some(([k,o])=>o.manual));
     resumo.push([brFull(d),WD[dow(d)],r.plan,r.atras,r.antec,temReal?r.real:"",temReal&&r.meta?Math.round(r.real/r.meta*100)/100:""])});
   if(etapas.length===1){toast("Nada planejado nesse período");return}
